@@ -28,6 +28,10 @@ static PrintConsole bottomScreen;
 	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
 	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
 
+static const SDL_PixelFormatEnum g_TextureFormatSDLMapping[6] = {SDL_PIXELFORMAT_UNKNOWN,  SDL_PIXELFORMAT_RGBA32,
+                                                                 SDL_PIXELFORMAT_RGBA5551, SDL_PIXELFORMAT_RGB565,
+                                                                 SDL_PIXELFORMAT_RGB24,    SDL_PIXELFORMAT_RGBA4444};
+
 GfxInterface *GfxCitro3d::Create(){
 
     GfxCitro3d *interface = new GfxCitro3d();
@@ -721,9 +725,35 @@ std::vector<u8> SwizzleTexture(const void* source,u32 width,u32 height,GPU_TEXCO
     return output;
 }
 
+static SDL_PixelFormatEnum GetSDLSourceFormat(PixelFormat fmt,PixelDataType type){
+
+    switch (type)
+    {
+    case PIXEL_UNSIGNED_BYTE:
+        if (fmt == PIXEL_RGB){
+            return SDL_PIXELFORMAT_RGB24;
+        }else{
+            return SDL_PIXELFORMAT_RGBA32;
+        }
+    case PIXEL_UNSIGNED_SHORT_4_4_4_4:
+        return SDL_PIXELFORMAT_RGBA4444;
+    case PIXEL_UNSIGNED_SHORT_5_5_5_1:
+        return SDL_PIXELFORMAT_RGBA5551;
+    case PIXEL_UNSIGNED_SHORT_5_6_5:
+        return SDL_PIXELFORMAT_RGB565;
+    default:
+        return SDL_PIXELFORMAT_UNKNOWN;
+    }
+}
+
 void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDataType type, const void *data){
     u32 paddedwidth;
     u32 paddedheight;
+
+    const void* source = data;
+    std::vector<u8> converted;
+
+    GPU_TEXTURE_WRAP_PARAM defaultWrap = GPU_REPEAT;
 
     if(!data){
         return;
@@ -733,6 +763,29 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
     {
         GPU_TEXCOLOR textureFormat = Get3DSPixelFormat(fmt, type);
 
+        // Basically now I'm converting any pixel formats to RGBA8 so that it can be minmapped
+        if(textureFormat != GPU_RGBA8 && textureFormat != GPU_RGB8){
+            SDL_PixelFormatEnum sourceFormat = GetSDLSourceFormat(fmt, type);
+
+            if(sourceFormat == SDL_PIXELFORMAT_UNKNOWN){
+                printf("Unknown pixel format\n");
+
+            }
+
+            defaultWrap = GPU_CLAMP_TO_EDGE;
+
+            const int sourcePitch = width * SDL_BYTESPERPIXEL(sourceFormat);
+            const int destinationPitch = width * SDL_BYTESPERPIXEL(SDL_PIXELFORMAT_RGBA32);
+
+            converted.resize(static_cast<size_t>(destinationPitch) * height);
+
+            SDL_ConvertPixels(width, height, sourceFormat, data, sourcePitch, SDL_PIXELFORMAT_RGBA32, converted.data(), destinationPitch);
+
+            textureFormat = GPU_RGBA8;
+
+            source = converted.data();
+        }
+
         paddedwidth = BitCeil(width);
         paddedheight = BitCeil(height);
 
@@ -741,8 +794,8 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
         this->boundTexture3ds->format = fmt;
         this->boundTexture3ds->type = type;
 
-        std::vector<u8> converted = SwizzleTexture(
-            data,
+        std::vector<u8> swizzled = SwizzleTexture(
+            source,
             width,
             height,
             textureFormat
@@ -755,9 +808,9 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
             C3D_TexInitMipmap(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
             C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
             C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,GPU_LINEAR);
-            C3D_TexSetWrap(&this->boundTexture3ds->texObject, GPU_REPEAT, GPU_REPEAT);
+            C3D_TexSetWrap(&this->boundTexture3ds->texObject, defaultWrap, defaultWrap);
 
-            C3D_TexUpload(&this->boundTexture3ds->texObject, converted.data());
+            C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
             C3D_TexGenerateMipmap(&this->boundTexture3ds->texObject, GPU_TEXFACE_2D);
             C3D_TexFlush(&this->boundTexture3ds->texObject);
         }else{
@@ -765,9 +818,9 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
 
             C3D_TexInit(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
             C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
-            C3D_TexSetWrap(&this->boundTexture3ds->texObject, GPU_REPEAT, GPU_REPEAT);
+            C3D_TexSetWrap(&this->boundTexture3ds->texObject, defaultWrap, defaultWrap);
 
-            C3D_TexUpload(&this->boundTexture3ds->texObject, converted.data());
+            C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
             C3D_TexFlush(&this->boundTexture3ds->texObject);
         }
     }
