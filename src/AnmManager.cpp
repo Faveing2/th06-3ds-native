@@ -641,14 +641,18 @@ void AnmManager::LoadSprite(u32 spriteIdx, const AnmLoadedSprite *sprite)
     //   to use nearest filtering for textures, this offsetting would be able to be disabled.
     // Note that this is a quick and dirty fix and I have no idea if it breaks some assumption somewhere
     //   else in the ANM code, but it causes orthographic draws to look visually correct, so ¯\_(ツ)_/¯
+
+
+    // Very quick and dirty fix, basically some of reimu's sprites border her spell effect. Since I'm using linear filtering it's sampling that effect and causing a white line to appear on her sprite. To fix this I'm setting these offset values to 1.0f
+    // This causes some issues with text being cut off but fixes others :)
     this->sprites[spriteIdx].uvStart.x =
-        (this->sprites[spriteIdx].startPixelInclusive.x + 0.5f) / this->sprites[spriteIdx].textureWidth;
+        (this->sprites[spriteIdx].startPixelInclusive.x + 1.0f) / this->sprites[spriteIdx].textureWidth;
     this->sprites[spriteIdx].uvEnd.x =
-        (this->sprites[spriteIdx].endPixelInclusive.x - 0.5f) / this->sprites[spriteIdx].textureWidth;
+        (this->sprites[spriteIdx].endPixelInclusive.x - 1.0f) / this->sprites[spriteIdx].textureWidth;
     this->sprites[spriteIdx].uvStart.y =
-        (this->sprites[spriteIdx].startPixelInclusive.y + 0.5f) / this->sprites[spriteIdx].textureHeight;
+        (this->sprites[spriteIdx].startPixelInclusive.y + 1.0f) / this->sprites[spriteIdx].textureHeight;
     this->sprites[spriteIdx].uvEnd.y =
-        (this->sprites[spriteIdx].endPixelInclusive.y - 0.5f) / this->sprites[spriteIdx].textureHeight;
+        (this->sprites[spriteIdx].endPixelInclusive.y - 1.0f) / this->sprites[spriteIdx].textureHeight;
 
     this->sprites[spriteIdx].widthPx =
         this->sprites[spriteIdx].endPixelInclusive.x - this->sprites[spriteIdx].startPixelInclusive.x;
