@@ -753,8 +753,6 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
     const void* source = data;
     std::vector<u8> converted;
 
-    GPU_TEXTURE_WRAP_PARAM defaultWrap = GPU_REPEAT;
-
     if(!data){
         return;
     }
@@ -766,13 +764,6 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
         // Basically now I'm converting any pixel formats to RGBA8 so that it can be minmapped
         if(textureFormat != GPU_RGBA8 && textureFormat != GPU_RGB8){
             SDL_PixelFormatEnum sourceFormat = GetSDLSourceFormat(fmt, type);
-
-            if(sourceFormat == SDL_PIXELFORMAT_UNKNOWN){
-                printf("Unknown pixel format\n");
-
-            }
-
-            defaultWrap = GPU_CLAMP_TO_EDGE;
 
             const int sourcePitch = width * SDL_BYTESPERPIXEL(sourceFormat);
             const int destinationPitch = width * SDL_BYTESPERPIXEL(SDL_PIXELFORMAT_RGBA32);
@@ -801,28 +792,16 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
             textureFormat
         );
 
-        // The 3ds can only generate mipmaps for RGBA8 and RGB8 textures, so for the other formats don't generate the mipmap
-        if(textureFormat == GPU_RGBA8 || textureFormat == GPU_RGB8){
-            C3D_TexDelete(&this->boundTexture3ds->texObject);
+        C3D_TexDelete(&this->boundTexture3ds->texObject);
 
-            C3D_TexInitMipmap(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
-            C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
-            C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,GPU_LINEAR);
-            C3D_TexSetWrap(&this->boundTexture3ds->texObject, defaultWrap, defaultWrap);
+        C3D_TexInitMipmap(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
+        C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
+        C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,GPU_LINEAR);
+        C3D_TexSetWrap(&this->boundTexture3ds->texObject, GPU_REPEAT, GPU_REPEAT);
 
-            C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
-            C3D_TexGenerateMipmap(&this->boundTexture3ds->texObject, GPU_TEXFACE_2D);
-            C3D_TexFlush(&this->boundTexture3ds->texObject);
-        }else{
-            C3D_TexDelete(&this->boundTexture3ds->texObject);
-
-            C3D_TexInit(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
-            C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
-            C3D_TexSetWrap(&this->boundTexture3ds->texObject, defaultWrap, defaultWrap);
-
-            C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
-            C3D_TexFlush(&this->boundTexture3ds->texObject);
-        }
+        C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
+        C3D_TexGenerateMipmap(&this->boundTexture3ds->texObject, GPU_TEXFACE_2D);
+        C3D_TexFlush(&this->boundTexture3ds->texObject);
     }
 }
 
