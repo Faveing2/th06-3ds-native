@@ -34,8 +34,8 @@ sdmc
      |- 紅魔郷ED.DAT
      |- 紅魔郷IN.DAT
      |- 紅魔郷MD.DAT
-     |- 紅魔郷CM.DAT
-     |- 紅魔郷CM.DAT
+     |- 紅魔郷ST.DAT
+     |- 紅魔郷TL.DAT
      |- msgothic.ttc
 ```
 *kochi-gothic can be used just rename the file to msgothic.ttc*
