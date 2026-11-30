@@ -73,7 +73,7 @@ restart:
     g_GameWindow.curFrame = 0;
 
     // No idea really where to put this so here it will go for now
-    g_Supervisor.cfg.frameskipConfig = is_new_3ds ? 0 : 1;
+    g_Supervisor.cfg.frameskipConfig = 0;
 
     while (aptMainLoop())
     {

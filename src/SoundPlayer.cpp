@@ -201,7 +201,7 @@ ZunResult SoundPlayer::LoadSound(i32 idx, const char *path, f32 volumeMultiplier
         goto fail;
     };
 
-    if(SDL_BuildAudioCVT(&sampleConversionDesc, wavFormat.format, wavFormat.channels, wavFormat.freq, AUDIO_S16SYS, 1,22050)==1){
+    if(SDL_BuildAudioCVT(&sampleConversionDesc, wavFormat.format, wavFormat.channels, wavFormat.freq, AUDIO_S16SYS, 1,44100)==1){
         sampleConversionDesc.len = wavRawSampleByteCount;
         sampleConversionDesc.buf = new u8[wavRawSampleByteCount * sampleConversionDesc.len_mult];
         std::memcpy(sampleConversionDesc.buf, wavRawSamples, wavRawSampleByteCount);
@@ -274,7 +274,7 @@ bool SoundPlayer::RestartSound(i32 soundIdx, u8 normalize)
     ndspChnReset(channel);
 
     ndspChnSetInterp(channel, NDSP_INTERP_NONE);
-    ndspChnSetRate(channel, 22050);
+    ndspChnSetRate(channel, 44100);
     ndspChnSetFormat(channel, NDSP_FORMAT_MONO_PCM16);
 
     float mix[12] = {};
@@ -315,7 +315,7 @@ bool SoundPlayer::PlayBufferAndMix(i32 bufIdx, u8 normalize)
         }
 
         ndspChnSetInterp(channel, NDSP_INTERP_POLYPHASE);
-        ndspChnSetRate(channel, 22050);
+        ndspChnSetRate(channel, 44100);
         ndspChnSetFormat(channel, NDSP_FORMAT_MONO_PCM16);
 
         float mix[12] = {};
