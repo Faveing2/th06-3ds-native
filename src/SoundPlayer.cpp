@@ -268,7 +268,7 @@ bool SoundPlayer::RestartSound(i32 soundIdx, u8 normalize)
     const u32 channel = sound.dspChannel;
     ndspWaveBuf& wave = this->waveBuffers[channel];
 
-    const float gain = 1.0f / std::max<u8>(normalize, 4);
+    const float gain = 0.5f;
 
     // Fully reset the channel and its wave queue.
     ndspChnReset(channel);
@@ -304,7 +304,7 @@ bool SoundPlayer::PlayBufferAndMix(i32 bufIdx, u8 normalize)
         return true;
     }
 
-    const float gain = 1.0f / std::max<u8>(normalize, 4);
+    const float gain = 0.5f;
 
     for (u32 channel = SFX_CHANNEL_OFFSET; channel < SFX_CHANNEL_COUNT; ++channel) {
         ndspWaveBuf& wave = this->waveBuffers[channel];
