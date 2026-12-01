@@ -16,6 +16,8 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
+#define VERSION "v1.2.0"
+
 static bool is_new_3ds(void) {
     bool is_new = false;
     APT_CheckNew3DS(&is_new);
@@ -36,6 +38,8 @@ int main(int argc, char *argv[])
         g_GameErrorContext.Flush();
         return -1;
     }
+
+    g_GameErrorContext.Log(VERSION);
 
     //    if (GameWindow::InitD3dInterface())
     //    {
