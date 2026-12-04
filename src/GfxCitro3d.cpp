@@ -921,6 +921,8 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
     this->vertexWriteOffset += count;
     this->vertexCount += count;
 
+    C3D_SetScissor(GPU_SCISSOR_NORMAL, this->targetX, this->targetY, this->screenH + this->targetX, this->screenW + this->targetY);
+
     if(this->use3d){
         // Left frame buffer
         C3D_FrameDrawOn(this->leftTarget);
@@ -934,8 +936,6 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         C3D_FrameDrawOn(this->rightTarget);
         C3D_SetViewport(this->targetX,this->targetY,this->screenH,this->screenW);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_projection,&this->projectionMatrixRight);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_modelView,&this->modelViewMatrix);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_textureMatrix,&this->textureMatrixMatrix);
         C3D_DrawArrays(C3DPrim, firstVertex, count); 
     }else{
         C3D_FrameDrawOn(this->leftTarget);
