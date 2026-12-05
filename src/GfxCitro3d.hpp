@@ -14,8 +14,8 @@
 struct Vertex3DS
 {
     f32 x, y, z;
-    f32 u, v;
-    u8 r,g,b,a;
+    f32 u, v = 0.0f;
+    u8 r,g,b,a = 255;
 };
 
 struct fogLut

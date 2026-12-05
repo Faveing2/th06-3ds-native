@@ -827,8 +827,22 @@ void GfxCitro3d::ReadPixels(i32 x, i32 y, i32 width, i32 height, const void *pix
 }
 
 void GfxCitro3d::SwapBuffers(){
-    this->first_draw = true;
+    // End the current frame
     C3D_FrameEnd(0);
+
+    float slider = osGet3DSliderState();
+
+    if(slider > 0.0f){
+        this->Enable3d(true);
+    }else{
+        this->Enable3d(false);
+    }
+
+    // Start the next frame
+    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+    this->vertexWriteOffset = 0;
+    this->vertexCount = 0;
 }
 
 void GfxCitro3d::Enable3d(bool enable){
@@ -849,38 +863,13 @@ void GfxCitro3d::Enable3d(bool enable){
 void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 {
     GPU_Primitive_t C3DPrim;
-
-    switch(type)
-    {
-    case PRIM_TRIANGLES:
-        C3DPrim = GPU_TRIANGLES;
-        break;
-    case PRIM_TRIANGLE_STRIP:
-        C3DPrim = GPU_TRIANGLE_STRIP;
-        break;
-    }
-
-    if(this->first_draw){
-
-        float slider = osGet3DSliderState();
-
-        if(slider > 0.0f){
-            this->Enable3d(true);
-        }else{
-            this->Enable3d(false);
-        }
-
-        C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-
-        this->first_draw = false;
-        this->vertexWriteOffset = 0;
-        this->vertexCount = 0;
-    }
+    C3DPrim = static_cast<GPU_Primitive_t>(type);
 
     // fog LUT must be generated after the engine has set the projection matrix
     this->setFogLut();
 
     if((this->vertexCount + count) >= MAX_VERTICES){
+        // I'm gonna be amazed of this ever runs
         g_GameErrorContext.Log("Vertex buffer is full, skipping draw\n");
         return;
     }
@@ -892,7 +881,7 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
     const u8* base_diffuse = (const u8*)(this->diffuseData);
 
     // The case where both texcoord and usediffuse are both true never runs.
-    if(this->useTexCoord && !this->useDiffuse){
+    if(this->useTexCoord){
         for(int i = 0; i < count; i++){
                 const u8* vertex_pos = base_pos + i * this->vertexStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].x, vertex_pos, 3*sizeof(f32));
@@ -900,18 +889,11 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
                 const u8* vertex_tex = base_tex + i * this->texCoordStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].u, vertex_tex, 2*sizeof(f32));
 
-                this->vertexBuffer[firstVertex+i].r = 0;
-                this->vertexBuffer[firstVertex+i].g = 0;
-                this->vertexBuffer[firstVertex+i].b = 0;
-                this->vertexBuffer[firstVertex+i].a = 0; 
         }
-    }else if(!this->useTexCoord && this->useDiffuse){
+    }else{
         for(int i = 0; i < count; i++){
                 const u8* vertex_pos = base_pos + i * this->vertexStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].x, vertex_pos, 3*sizeof(f32));
-
-                this->vertexBuffer[firstVertex+i].u = 0.0f;
-                this->vertexBuffer[firstVertex+i].v = 0.0f;
             
                 const u8* vertex_diffuse = base_diffuse + i * this->diffuseStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].r, vertex_diffuse, 4*sizeof(u8));

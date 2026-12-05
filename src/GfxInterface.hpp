@@ -58,10 +58,19 @@ enum Capabilities
     CAPS_DEPTH_TEST
 };
 
+// typedef enum
+// {
+//     GPU_TRIANGLES      = 0x0000, // Independent triangles (every 3 vertices form a triangle)
+//     GPU_TRIANGLE_STRIP = 0x0100, // Connected strip of triangles sharing vertices
+//     GPU_TRIANGLE_FAN   = 0x0200, // Connected fan of triangles sharing a central first vertex
+//     GPU_GEOMETRY_PRIM  = 0x0300, // Geometry shader primitive output
+// } GPU_Primitive_t;
+
+// Setting these enum values to match the above enum from libctru (Just exists for easy conversion without a conditional)
 enum PrimitiveType
 {
-    PRIM_TRIANGLE_STRIP, // GL_TRIANGLE_STRIP
-    PRIM_TRIANGLES,      // GL_TRIANGLES
+    PRIM_TRIANGLES = 0x0000,      // GL_TRIANGLES
+    PRIM_TRIANGLE_STRIP = 0x0100, // GL_TRIANGLE_STRIP
 };
 
 enum ClearBits

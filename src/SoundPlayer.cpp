@@ -31,7 +31,7 @@
 #define SFX_CHANNEL_COUNT 22
 #define SFX_CHANNEL_OFFSET 2
 // The 3ds DSP's native output is 32.728khz so the SFX will be resampled to this (May or may not reduce CPU load I'm not really sure, but better safe the sorry)
-#define SFX_SAMPLE_RATE 32728
+#define SFX_SAMPLE_RATE NDSP_SAMPLE_RATE
 
 // DirectSound deals with volume by subtracting a number measured in hundredths of decibels from the source sound.
 //   The scale is from 0 (no volume modification) to -10,000 (subtraction of 100 decibels, and basically silent).
@@ -502,6 +502,6 @@ void SoundPlayer::BackgroundMusicPlayerThread()
             this->MixAudio(samplesToAdvance);
         }
 
-        SDL_Delay(5);
+        SDL_Delay(16);
     }
 }
