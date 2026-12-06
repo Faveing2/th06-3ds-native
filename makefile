@@ -62,7 +62,7 @@ CFLAGS	:=	-g -Wall -O2 -mword-relocations \
 
 CFLAGS	+=	$(INCLUDE) -D__3DS__ -D_3DS -O3
 
-CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=c++20 -D_3DS -O3
+CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -march=armv6k -mtune=mpcore -mfpu=vfp -mfloat-abi=hard -std=c++20 -D_3DS -D_3DS_TRIG_OPTIMIZATIONS_LUT -O3
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)

@@ -16,9 +16,10 @@
 
 #define PI_F 3.14159265
 #define PI2_F PI_F * 2
+#define PISQR PI_F*PI_F
 #define PI_2_F   1.57079632f
 #define PI_4_F    0.78539816f
-
+#define INV_TWO_PI 0.15915494f
 float ApproxAtan(float z)
 {
     const float n1 = 0.97239411f;
@@ -43,37 +44,45 @@ f32 FastAtan2(f32 y, f32 x)
     return (f32)copysignf(angle, y);
 }
 
-constexpr int TABLE_SIZE = 2048;
-static f32 sinTable[TABLE_SIZE];
-static f32 cosTable[TABLE_SIZE];
+//constexpr int TABLE_SIZE = 2048;
+// #define LUT_SIZE 2048
+// #define LUT_MASK (LUT_SIZE - 1)
+// #define QUARTER_CIRCLE (LUT_SIZE / 4)
+// static f32 sinTable[LUT_SIZE];
 
 void InitTrigTable()
 {
-    for (int i = 0; i < TABLE_SIZE; ++i) {
-        f32 angle =
-            (2.0f * M_PI * i) / (f32)TABLE_SIZE;
+    for (int i = 0; i < LUT_SIZE; ++i) {
+        f32 angle =(2.0f * M_PI * i) / (f32)LUT_SIZE;
 
         sinTable[i] = std::sin(angle);
-        cosTable[i] = std::cos(angle);
     }
 }
 
-f32 FastSin(f32 angle)
+f32 FastSin_LUT(f32 angle)
 {
-    f32 scaled = (angle) * ((f32)TABLE_SIZE / (PI2_F));
-
-    int index = (int)scaled;
-    index &= TABLE_SIZE - 1;
-    return sinTable[index];
+    f32 scaled = (angle) * ((f32)LUT_SIZE / (PI2_F));
+    return sinTable[(int)scaled & LUT_MASK];
 }
 
-f32 FastCos(f32 angle){
-    f32 scaled = (angle) * ((f32)TABLE_SIZE / (PI2_F));
+f32 FastCos_LUT(f32 angle){
+    f32 scaled = (angle) * ((f32)LUT_SIZE / (PI2_F));
+    return sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
+}
 
-    int index = (int)scaled;
-    index &= TABLE_SIZE - 1;
+f32 FastSin_Poly(f32 angle){
+    angle -= PI2_F * std::floor((angle + PI_F) * INV_TWO_PI);
 
-    return cosTable[index];
+    constexpr f32 B = 4.0f / PI_F;
+    constexpr f32 C = -4.0f / (PISQR);
+    constexpr f32 P = 0.225f; // Extra precision weight
+
+    f32 y = B * angle + C * angle * std::fabs(angle);
+    return P * (y * std::fabs(y) - y) + y;
+}
+
+f32 FastCos_Poly(f32 angle){
+    return FastSin_Poly(angle + (PI_F * 0.5f));
 }
 
 void ZunViewport::Set() const

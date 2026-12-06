@@ -89,25 +89,37 @@ inline u16 RotateLeft16(u16 n, u8 s)
 
 #endif
 
+#define LUT_SIZE 2048
+#define LUT_MASK (LUT_SIZE - 1)
+#define QUARTER_CIRCLE (LUT_SIZE / 4)
+#define LUT_FACTOR LUT_SIZE/ZUN_2PI
+static f32 sinTable[LUT_SIZE];
+
 void InitTrigTable();
 
 f32 FastAtan2(f32 x, f32 y);
-f32 FastSin(f32 x);
-f32 FastCos(f32 x);
+f32 FastSin_LUT(f32 x);
+f32 FastCos_LUT(f32 x);
+f32 FastSin_Poly(f32 x);
+f32 FastCos_Poly(f32 x);
 
 // EoSD makes extensive use of the float versions of math functions made standard in C99
 //   These were mostly added to C++ with C++17, but GNU bikeshedded so hard, they didn't add
 //   them to their headers until 2023. To allow compilation where the older headers are
 //   still used, these macros force the overloaded float version of the base math function.
 
-#ifdef _3DS_TRIG_OPTIMIZATIONS
-#define ZUN_SINF(angle) (FastSin((f32)(angle)))
-#define ZUN_COSF(angle) (FastCos((f32)(angle)))
+#ifdef _3DS_TRIG_OPTIMIZATIONS_LUT
+#define ZUN_SINF(angle) (FastSin_LUT((f32)(angle)))
+#define ZUN_COSF(angle) (FastCos_LUT((f32)(angle)))
+#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
+#elif _3DS_TRIG_OPTIMIZATIONS_POLY
+#define ZUN_SINF(angle) (FastSin_Poly((f32)(angle)))
+#define ZUN_COSF(angle) (FastCos_Poly((f32)(angle)))
 #define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
 #else
-#define ZUN_SINF(angle) (std::sin((f32)(angle)))
-#define ZUN_COSF(angle) (std::cos((f32)(angle)))
-#define ZUN_ATAN2F(x, y) (std::atan2((f32)(x), (f32)(y)))
+#define ZUN_SINF(angle) (std::sinf((f32)(angle)))
+#define ZUN_COSF(angle) (std::cosf((f32)(angle)))
+#define ZUN_ATAN2F(x, y) (std::atan2f((f32)(x), (f32)(y)))
 #endif
 
 #define ZUN_TANF(angle) (std::tan((f32)(angle)))
@@ -493,15 +505,30 @@ struct ZunViewport
 
 #define RADIANS(degrees) ((degrees * ZUN_PI / 180.0f))
 
+// #ifdef _3DS_TRIG_OPTIMIZATIONS
+// inline void fsincos_wrapper(f32 *out_sine, f32 *out_cosine, f32 angle)
+// {
+//     // printf("angle %f\n", angle);
+//     // *out_sine = std::sin(angle);
+//     // *out_cosine = std::cos(angle);
+//     f32 scaled = (angle + ZUN_PI) * (LUT_FACTOR);
+//     *out_sine = sinTable[(int)scaled & LUT_MASK];
+//     *out_cosine = sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
+// }
+// inline void sincosmul(ZunVec3 *out_vel, f32 input, f32 multiplier)
+// {
+//     // out_vel->x = std::cos(input) * multiplier;
+//     // out_vel->y = std::sin(input) * multiplier;
+//     f32 scaled = (input + ZUN_PI) * (LUT_FACTOR);
+//     out_vel->x = sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK] * multiplier;
+//     out_vel->y = sinTable[((int)scaled) & LUT_MASK] * multiplier;
+// }
+// #else
 inline void fsincos_wrapper(f32 *out_sine, f32 *out_cosine, f32 angle)
 {
-    // printf("angle %f\n", angle);
-    // *out_sine = std::sin(angle);
-    // *out_cosine = std::cos(angle);
     *out_sine = ZUN_SINF(angle);
     *out_cosine = ZUN_COSF(angle);
 }
-
 inline void sincosmul(ZunVec3 *out_vel, f32 input, f32 multiplier)
 {
     // out_vel->x = std::cos(input) * multiplier;
@@ -509,6 +536,7 @@ inline void sincosmul(ZunVec3 *out_vel, f32 input, f32 multiplier)
     out_vel->x = ZUN_COSF(input) * multiplier;
     out_vel->y = ZUN_SINF(input) * multiplier;
 }
+// #endif
 
 inline f32 invertf(f32 x)
 {
