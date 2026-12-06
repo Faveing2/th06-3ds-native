@@ -32,6 +32,7 @@ int main(int argc, char *argv[])
     i32 renderResult = 0;
 
     romfsInit();
+    InitTrigTable();
 
     if (g_Supervisor.LoadConfig(TH_CONFIG_FILE) != ZUN_SUCCESS)
     {

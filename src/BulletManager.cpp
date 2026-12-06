@@ -722,6 +722,7 @@ ChainCallbackResult BulletManager::OnUpdate(BulletManager *mgr)
                     }
                     else
                     {
+                        //printf("RUNNING ATAN2F\n");
                         curBullet->velocity += curBullet->ex4Acceleration * g_Supervisor.effectiveFramerateMultiplier;
                         curBullet->angle = ZUN_ATAN2F(curBullet->velocity.y, curBullet->velocity.x);
                     }

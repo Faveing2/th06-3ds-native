@@ -8,8 +8,72 @@
 
 #include "ZunMath.hpp"
 #include "GameWindow.hpp"
+#include <cmath>
+#include <3ds.h>
+#include <SDL2/SDL.h>
 
 #define PIXEL_OFFSET 22.0f
+
+#define PI_F 3.14159265
+#define PI2_F PI_F * 2
+#define PI_2_F   1.57079632f
+#define PI_4_F    0.78539816f
+
+float ApproxAtan(float z)
+{
+    const float n1 = 0.97239411f;
+    const float n2 = -0.19194795f;
+    return (n1 + n2 * z * z) * z;
+}
+//https://www.dsprelated.com/showarticle/1052.php
+f32 FastAtan2(f32 y, f32 x)
+{
+    //u64 start = svcGetSystemTick();
+    float abs_y = fabsf(y) + 1e-10f;
+    float r = (x - copysignf(abs_y, x)) / (abs_y + fabsf(x));
+    float angle = PI_2_F - copysignf(PI_4_F, x);
+    
+    // Cubic polynomial approximation
+    angle += (0.1963f * r * r - 0.9817f) * r;
+    //u64 after = svcGetSystemTick();
+
+    //printf("atan2: %.3f us\n",((double)(after - start) *1000.0f / SYSCLOCK_ARM11)*1000.0f);
+
+    return (f32)copysignf(angle, y);
+}
+
+constexpr int TABLE_SIZE = 2048;
+static f32 sinTable[TABLE_SIZE];
+static f32 cosTable[TABLE_SIZE];
+
+void InitTrigTable()
+{
+    for (int i = 0; i < TABLE_SIZE; ++i) {
+        f32 angle =
+            (2.0f * M_PI * i) / (f32)TABLE_SIZE;
+
+        sinTable[i] = std::sin(angle);
+        cosTable[i] = std::cos(angle);
+    }
+}
+
+f32 FastSin(f32 angle)
+{
+    f32 scaled = (angle) * ((f32)TABLE_SIZE / (PI2_F));
+
+    int index = (int)scaled;
+    index &= TABLE_SIZE - 1;
+    return sinTable[index];
+}
+
+f32 FastCos(f32 angle){
+    f32 scaled = (angle) * ((f32)TABLE_SIZE / (PI2_F));
+
+    int index = (int)scaled;
+    index &= TABLE_SIZE - 1;
+
+    return cosTable[index];
+}
 
 void ZunViewport::Set() const
 {

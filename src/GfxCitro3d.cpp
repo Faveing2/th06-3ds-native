@@ -860,6 +860,11 @@ void GfxCitro3d::Enable3d(bool enable){
     }
 }
 
+static double TicksToMilliseconds(u64 ticks)
+{
+    return (double)ticks * 1000.0 / SYSCLOCK_ARM11;
+}
+
 void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 {
     GPU_Primitive_t C3DPrim;
