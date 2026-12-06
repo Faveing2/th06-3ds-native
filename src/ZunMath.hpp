@@ -99,14 +99,21 @@ f32 FastCos(f32 x);
 //   These were mostly added to C++ with C++17, but GNU bikeshedded so hard, they didn't add
 //   them to their headers until 2023. To allow compilation where the older headers are
 //   still used, these macros force the overloaded float version of the base math function.
-#define M_PI_2 M_PI*2
+
+#ifdef _3DS_TRIG_OPTIMIZATIONS
 #define ZUN_SINF(angle) (FastSin((f32)(angle)))
 #define ZUN_COSF(angle) (FastCos((f32)(angle)))
+#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
+#else
+#define ZUN_SINF(angle) (std::sin((f32)(angle)))
+#define ZUN_COSF(angle) (std::cos((f32)(angle)))
+#define ZUN_ATAN2F(x, y) (std::atan2((f32)(x), (f32)(y)))
+#endif
+
 #define ZUN_TANF(angle) (std::tan((f32)(angle)))
 #define ZUN_SQRTF(n) (std::sqrt((f32)(n)))
 #define ZUN_FABSF(n) (std::fabs((f32)(n)))
 #define ZUN_FMODF(x, y) (std::fmod((f32)(x), (f32)(y)))
-#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
 #define ZUN_POWF(x, y) (std::pow((f32)(x), (f32)(y)))
 #define ZUN_RINTF(n) (std::rintf((f32)(x)))
 

@@ -26,6 +26,7 @@ float ApproxAtan(float z)
     return (n1 + n2 * z * z) * z;
 }
 //https://www.dsprelated.com/showarticle/1052.php
+
 f32 FastAtan2(f32 y, f32 x)
 {
     //u64 start = svcGetSystemTick();
