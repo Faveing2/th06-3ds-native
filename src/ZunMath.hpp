@@ -89,7 +89,7 @@ inline u16 RotateLeft16(u16 n, u8 s)
 
 #endif
 
-#define LUT_SIZE 2048
+#define LUT_SIZE 1024
 #define LUT_MASK (LUT_SIZE - 1)
 #define QUARTER_CIRCLE (LUT_SIZE / 4)
 #define LUT_FACTOR LUT_SIZE/ZUN_2PI
@@ -108,18 +108,21 @@ f32 FastCos_Poly(f32 x);
 //   them to their headers until 2023. To allow compilation where the older headers are
 //   still used, these macros force the overloaded float version of the base math function.
 
+#ifdef _3DS_ATAN2_OPTIMIZATION
+#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
+#else
+#define ZUN_ATAN2F(x, y) (std::atan2f((f32)(x), (f32)(y)))
+#endif
+
 #ifdef _3DS_TRIG_OPTIMIZATIONS_LUT
 #define ZUN_SINF(angle) (FastSin_LUT((f32)(angle)))
 #define ZUN_COSF(angle) (FastCos_LUT((f32)(angle)))
-#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
 #elif _3DS_TRIG_OPTIMIZATIONS_POLY
 #define ZUN_SINF(angle) (FastSin_Poly((f32)(angle)))
 #define ZUN_COSF(angle) (FastCos_Poly((f32)(angle)))
-#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
 #else
 #define ZUN_SINF(angle) (std::sinf((f32)(angle)))
 #define ZUN_COSF(angle) (std::cosf((f32)(angle)))
-#define ZUN_ATAN2F(x, y) (std::atan2f((f32)(x), (f32)(y)))
 #endif
 
 #define ZUN_TANF(angle) (std::tan((f32)(angle)))

@@ -48,7 +48,7 @@ RenderResult GameWindow::Render()
     f64 delta;
     u32 curtime;
 
-    g_Supervisor.cfg.frameskipConfig = is_new_3ds ? 0 : 1;
+    g_Supervisor.cfg.frameskipConfig = is_new_3ds() ? 0 : 1;
 
     if (this->lastActiveAppValue == 0)
     {

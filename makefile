@@ -52,7 +52,7 @@ ROMFS		:=	romfs
 #---------------------------------------------------------------------------------
 ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 
-CFLAGS	:=	-g -Wall -O2 -mword-relocations \
+CFLAGS	:=	-g -Wall -O3 -mword-relocations \
 			-ffunction-sections \
 			$(ARCH)
 
@@ -60,9 +60,9 @@ CFLAGS	:=	-g -Wall -O2 -mword-relocations \
 
 # CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=c++20 -D_3DS -D_3DS_DEBUG
 
-CFLAGS	+=	$(INCLUDE) -D__3DS__ -D_3DS -O3
+CFLAGS	+=	$(INCLUDE) -D__3DS__ -D_3DS
 
-CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -march=armv6k -mtune=mpcore -mfpu=vfp -mfloat-abi=hard -std=c++20 -D_3DS -D_3DS_TRIG_OPTIMIZATIONS_LUT -O3
+CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -mfpu=vfp -std=c++20 -D_3DS
 
 ASFLAGS	:=	-g $(ARCH)
 LDFLAGS	=	-specs=3dsx.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)

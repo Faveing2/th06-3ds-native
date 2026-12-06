@@ -20,35 +20,19 @@
 #define PI_2_F   1.57079632f
 #define PI_4_F    0.78539816f
 #define INV_TWO_PI 0.15915494f
-float ApproxAtan(float z)
-{
-    const float n1 = 0.97239411f;
-    const float n2 = -0.19194795f;
-    return (n1 + n2 * z * z) * z;
-}
-//https://www.dsprelated.com/showarticle/1052.php
 
+//https://www.dsprelated.com/showarticle/1052.php
 f32 FastAtan2(f32 y, f32 x)
 {
-    //u64 start = svcGetSystemTick();
     float abs_y = fabsf(y) + 1e-10f;
     float r = (x - copysignf(abs_y, x)) / (abs_y + fabsf(x));
     float angle = PI_2_F - copysignf(PI_4_F, x);
     
     // Cubic polynomial approximation
     angle += (0.1963f * r * r - 0.9817f) * r;
-    //u64 after = svcGetSystemTick();
 
-    //printf("atan2: %.3f us\n",((double)(after - start) *1000.0f / SYSCLOCK_ARM11)*1000.0f);
-
-    return (f32)copysignf(angle, y);
+    return copysignf(angle, y);
 }
-
-//constexpr int TABLE_SIZE = 2048;
-// #define LUT_SIZE 2048
-// #define LUT_MASK (LUT_SIZE - 1)
-// #define QUARTER_CIRCLE (LUT_SIZE / 4)
-// static f32 sinTable[LUT_SIZE];
 
 void InitTrigTable()
 {
@@ -61,12 +45,12 @@ void InitTrigTable()
 
 f32 FastSin_LUT(f32 angle)
 {
-    f32 scaled = (angle) * ((f32)LUT_SIZE / (PI2_F));
+    f32 scaled = (angle) * (LUT_FACTOR);
     return sinTable[(int)scaled & LUT_MASK];
 }
 
 f32 FastCos_LUT(f32 angle){
-    f32 scaled = (angle) * ((f32)LUT_SIZE / (PI2_F));
+    f32 scaled = (angle) * (LUT_FACTOR);
     return sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
 }
 
