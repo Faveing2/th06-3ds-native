@@ -9,6 +9,8 @@ endif
 TOPDIR ?= $(CURDIR)
 include $(DEVKITARM)/3ds_rules
 
+MAKEROM := $(TOPDIR)/makerom
+
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
 # BUILD is the directory where object files & intermediate files will be placed
@@ -74,7 +76,6 @@ LIBS	:= -lSDL2_image -lSDL2_ttf -lSDL2main -lSDL2 -lfreetype -lbz2 -lpng -lz -lo
 # include and lib
 #---------------------------------------------------------------------------------
 LIBDIRS	:= $(CTRULIB) $(PORTLIBS)
-
 
 #---------------------------------------------------------------------------------
 # no real need to edit anything past this point unless you need to add additional
@@ -177,6 +178,10 @@ all: $(BUILD) $(GFXBUILD) $(DEPSDIR) $(ROMFS_T3XFILES) $(T3XHFILES)
 $(BUILD):
 	@mkdir -p $@
 
+cia: $(BUILD)
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile cia
+
+
 ifneq ($(GFXBUILD),$(BUILD))
 $(GFXBUILD):
 	@mkdir -p $@
@@ -209,6 +214,18 @@ $(OUTPUT).3dsx	:	$(OUTPUT).elf $(_3DSXDEPS)
 $(OFILES_SOURCES) : $(HFILES)
 
 $(OUTPUT).elf	:	$(OFILES)
+
+cia: $(OUTPUT).cia
+
+$(OUTPUT).cia: $(OUTPUT).elf $(OUTPUT).smdh
+	@"$(MAKEROM)" -f cia \
+		-target t \
+		-exefslogo \
+		-o $@ \
+		-elf $(OUTPUT).elf \
+		-rsf $(TOPDIR)/th06_3ds.rsf \
+		-icon $(TOPDIR)/graphics/icon.icn \
+		-banner $(TOPDIR)/graphics/banner.bnr
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data
