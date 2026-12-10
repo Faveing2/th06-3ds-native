@@ -398,14 +398,15 @@ u16 GetButtons_3DS()
         buttons |= TH_BUTTON_MENU;
 
     if (held & KEY_SELECT){
-        if(g_GfxBackend->GetWideMode()){
-            g_GfxBackend->SetWideMode(false);
-            //g_GfxBackend->SetupFrameBuffers();
-        }else{
-            //g_Supervisor.enableDebug = true;
-            g_GfxBackend->SetWideMode(true);
-            //g_GfxBackend->SetupFrameBuffers();
-        }
+        // if(g_GfxBackend->GetWideMode()){
+        //     g_GfxBackend->SetWideMode(false);
+        //     //g_GfxBackend->SetupFrameBuffers();
+        // }else{
+        //     //g_Supervisor.enableDebug = true;
+        //     g_GfxBackend->SetWideMode(true);
+        //     //g_GfxBackend->SetupFrameBuffers();
+        // }
+        g_GfxBackend->ToggleDisplayMode();
         //Awful awful awful debounce, but for now it'll do
         svcSleepThread(1000000000);
     }

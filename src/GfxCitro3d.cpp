@@ -28,6 +28,11 @@ static PrintConsole bottomScreen;
 	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
 	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
 
+#define DISPLAY_TRANSFER_FLAGS_AA \
+	(GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | \
+	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
+	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_X))
+
 static const SDL_PixelFormatEnum g_TextureFormatSDLMapping[6] = {SDL_PIXELFORMAT_UNKNOWN,  SDL_PIXELFORMAT_RGBA32,
                                                                  SDL_PIXELFORMAT_RGBA5551, SDL_PIXELFORMAT_RGB565,
                                                                  SDL_PIXELFORMAT_RGB24,    SDL_PIXELFORMAT_RGBA4444};
@@ -56,13 +61,13 @@ GfxInterface *GfxCitro3d::Init(){
     CFGU_GetSystemModel(&self->sysModel);
     cfguExit();
 
-    self->SetWideMode(true);
+    self->SetDisplayMode(GFX_NORMAL);
 
-    //self->Enable3d(false);
+    // self->SetWideMode(true);
+
+    // //self->Enable3d(false);
 
     self->SetupFrameBuffers(); 
-
-    gfxSet3D(false);
 
     // Create the vertex shader
     self->shader_dvlb = DVLB_ParseFile((u32*)ff_shbin, ff_shbin_size);
@@ -447,9 +452,41 @@ void GfxCitro3d::GetDepthRange(f32 *depthRange){
     depthRange[1] = this->depthFar3ds;
 }
 
+void GfxCitro3d::ToggleDisplayMode(){
+    switch (this->displayMode)
+    {
+    case GFX_3D:
+        // If we're in 3d mode then we don't want to change it out of it unless the slider is turned off.
+        return;
+        break;
+    case GFX_NORMAL:
+        this->SetDisplayMode(GFX_WIDE);
+        break;
+    case GFX_WIDE:
+        this->SetDisplayMode(GFX_WIDE_AA);
+        break;
+    case GFX_WIDE_AA:
+        this->SetDisplayMode(GFX_NORMAL);
+        break;
+    }
+}
+
+void GfxCitro3d::SetDisplayMode(DisplayMode mode){
+    if(this->displayMode == mode){
+        return;
+    }
+
+    // old2ds does not support 800px mode or 3d :(
+    if(this->sysModel == CFG_MODEL_2DS){
+        this->displayMode = GFX_NORMAL;
+        return;
+    }
+
+    this->displayMode = mode;
+    this->dirtyFrameBuffer = true;
+}
+
 void GfxCitro3d::SetupFrameBuffers(){
-    SDL_Log("Setting up framebuffer wideMode? %d\n", this->wideMode);
-    SDL_Log("resy: %f\n", this->resY);
     if(this->leftTarget){
         C3D_RenderTargetDelete(this->leftTarget);
         this->leftTarget = nullptr;
@@ -459,79 +496,90 @@ void GfxCitro3d::SetupFrameBuffers(){
         this->rightTarget = nullptr;
     }
 
-    if(this->use3d){
-        this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
-        this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
-        C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
-        C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
-    }else{
-        if(this->wideMode){
-            this->leftTarget = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);  
-            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
-            gfxSetWide(true);
-        }else{
-            gfxSetWide(false);
+    switch(this->displayMode){
+        case GFX_3D:
             this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
             this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
             C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
             C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
-        }
-    } 
-    SDL_Log("Framebuffers setup\n");
-}
-
-bool GfxCitro3d::GetWideMode(){
-    return this->wideMode;
-}
-
-void GfxCitro3d::SetWideMode(bool enable){
-    if(enable == this->wideMode){
-        return;
+            // gfxSetWide must be called be gfxSet3D as it sets the display mode to 2d :)
+            gfxSetWide(false);
+            gfxSet3D(true);
+            this->use3d = true;
+            break;
+        case GFX_NORMAL:
+            this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            gfxSet3D(false);
+            gfxSetWide(false);
+            this->use3d = false;
+            break;
+        case GFX_WIDE:
+            this->leftTarget = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            gfxSet3D(false);
+            gfxSetWide(true);
+            this->use3d = false;
+            break;
+        case GFX_WIDE_AA:
+            this->leftTarget = C3D_RenderTargetCreate(480, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS_AA);
+            gfxSet3D(false);
+            gfxSetWide(true);
+            this->use3d = false;
+            break;
     }
-
-    // The old 2ds does not have a widemode, so I will force it to always be in the 240x400 mode.
-    if(this->sysModel == CFG_MODEL_2DS){
-        this->wideMode = false;
-        return;
-    }
-
-    if(this->use3d){
-        this->wideMode = false;
-        return;
-    }
-
-    this->wideMode = enable;
-
     this->SetFullScreen(this->fullscreen);
-    this->dirtyFrameBuffer = true;
 }
 
+// At some point rename to a better name
 void GfxCitro3d::SetFullScreen(bool enable){
     if(enable){
-        if(this->wideMode){
+        if(this->displayMode == GFX_3D){
+            this->scalex = 0.625f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_NORMAL){
+            this->scalex = 0.625f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE){
             this->scalex = 0.625f * 2.0f;
             this->scaley = 0.5f;
             this->resY = 800;
-        }else{
-            this->scalex = 0.625f;
-            this->scaley = 0.5f;  
-            this->resY = 400;
-        }
-        this->fullscreen = true;
-    }else{
-        if(this->wideMode){
-            this->scalex = 0.5f * 2.0f;
-            this->scaley = 0.5f;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE_AA){
+            this->scalex = 0.625f * 2.0f;
+            this->scaley = 0.5f * 2.0f;
             this->resY = 800;
-            this->screenOffset = 80.0f;
-        }else{
+            this->screenOffset = 40.0f;
+        }
+    }else{
+        if(this->displayMode == GFX_3D){
             this->scalex = 0.5f;
             this->scaley = 0.5f;
             this->resY = 400;
             this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_NORMAL){
+            this->scalex = 0.5f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE){
+            this->scalex = 0.5f * 2.0f;
+            this->scaley = 0.5f;
+            this->resY = 800;
+            this->screenOffset = 80.0f;
+        }else if(this->displayMode == GFX_WIDE_AA){
+            this->scalex = 0.5f * 2.0f;
+            this->scaley = 0.5f * 2.0f;
+            this->resY = 800;
+            this->screenOffset = 80.0f;
         }
-        this->fullscreen = false;
     }
+    this->fullscreen = enable;
 }
 
 
@@ -918,13 +966,11 @@ void GfxCitro3d::Enable3d(bool enable){
     }
 
     if(enable){
-        this->SetWideMode(false);
-        gfxSet3D(true);
-        this->use3d = true;    
+        this->SetDisplayMode(GFX_3D);
+        this->use3d = true;
     }else{
-        gfxSet3D(false);
+        this->SetDisplayMode(GFX_NORMAL);
         this->use3d = false;
-        this->SetWideMode(true);
     }
 
     this->dirtyFrameBuffer = true;

@@ -90,10 +90,10 @@ struct GfxCitro3d : GfxInterface
     virtual float getVertexBufferUsage();
 
     virtual void setFogLut();
-
-    virtual void SetWideMode(bool enable);
+    
     virtual void SetupFrameBuffers();
-    virtual bool GetWideMode();
+    virtual void SetDisplayMode(DisplayMode mode);
+    virtual void ToggleDisplayMode();
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);
 
     // Added a deconstructor to make sure that the vertex buffer is released and C3D is released
@@ -167,6 +167,8 @@ struct GfxCitro3d : GfxInterface
         // If we change the state that requires the framebuffers to be changed, set this to true.
         bool dirtyFrameBuffer = false;
         bool use3d = false;
+
+        DisplayMode displayMode;
     
         f32 screenOffset = 40.0f;
         f32 resY = 800.0f;

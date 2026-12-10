@@ -118,6 +118,14 @@ struct GfxTextureHandle
     }
 };
 
+enum DisplayMode
+{
+    GFX_NORMAL,
+    GFX_WIDE,
+    GFX_WIDE_AA,
+    GFX_3D
+};
+
 // Abstraction layer for graphics API calls
 // It's supposed to be compatible with any state based graphics API
 struct GfxInterface
@@ -179,9 +187,9 @@ struct GfxInterface
 
     virtual void setFogLut() = 0;
 
-    virtual void SetWideMode(bool enable) = 0;
     virtual void SetupFrameBuffers() = 0;
-    virtual bool GetWideMode() = 0;
+    virtual void SetDisplayMode(DisplayMode mode) = 0;
+    virtual void ToggleDisplayMode() = 0;
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);
 
 };
