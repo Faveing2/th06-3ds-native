@@ -50,11 +50,17 @@ GfxInterface *GfxCitro3d::Init(){
 
     C3D_Init(0x150000);
 
-    self->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
-    self->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+    SDL_Log("GfxINIT");
 
-    C3D_RenderTargetSetOutput(self->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
-    C3D_RenderTargetSetOutput(self->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS);   
+    Result res = cfguInit();
+    CFGU_GetSystemModel(&self->sysModel);
+    cfguExit();
+
+    self->SetWideMode(true);
+
+    //self->Enable3d(false);
+
+    self->SetupFrameBuffers(); 
 
     gfxSet3D(false);
 
@@ -441,16 +447,90 @@ void GfxCitro3d::GetDepthRange(f32 *depthRange){
     depthRange[1] = this->depthFar3ds;
 }
 
+void GfxCitro3d::SetupFrameBuffers(){
+    SDL_Log("Setting up framebuffer wideMode? %d\n", this->wideMode);
+    SDL_Log("resy: %f\n", this->resY);
+    if(this->leftTarget){
+        C3D_RenderTargetDelete(this->leftTarget);
+        this->leftTarget = nullptr;
+    }
+    if(this->rightTarget){
+        C3D_RenderTargetDelete(this->rightTarget);
+        this->rightTarget = nullptr;
+    }
+
+    if(this->use3d){
+        this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+        this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+        C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+        C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
+    }else{
+        if(this->wideMode){
+            this->leftTarget = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);  
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            gfxSetWide(true);
+        }else{
+            gfxSetWide(false);
+            this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
+        }
+    } 
+    SDL_Log("Framebuffers setup\n");
+}
+
+bool GfxCitro3d::GetWideMode(){
+    return this->wideMode;
+}
+
+void GfxCitro3d::SetWideMode(bool enable){
+    if(enable == this->wideMode){
+        return;
+    }
+
+    // The old 2ds does not have a widemode, so I will force it to always be in the 240x400 mode.
+    if(this->sysModel == CFG_MODEL_2DS){
+        this->wideMode = false;
+        return;
+    }
+
+    if(this->use3d){
+        this->wideMode = false;
+        return;
+    }
+
+    this->wideMode = enable;
+
+    this->SetFullScreen(this->fullscreen);
+    this->dirtyFrameBuffer = true;
+}
+
 void GfxCitro3d::SetFullScreen(bool enable){
     if(enable){
-        this->scalex = 0.625;
-        this->scaley = 0.5f;
+        if(this->wideMode){
+            this->scalex = 0.625f * 2.0f;
+            this->scaley = 0.5f;
+            this->resY = 800;
+        }else{
+            this->scalex = 0.625f;
+            this->scaley = 0.5f;  
+            this->resY = 400;
+        }
         this->fullscreen = true;
     }else{
-        this->scalex = 0.5f;
-        this->scaley = 0.5f;
+        if(this->wideMode){
+            this->scalex = 0.5f * 2.0f;
+            this->scaley = 0.5f;
+            this->resY = 800;
+            this->screenOffset = 80.0f;
+        }else{
+            this->scalex = 0.5f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }
         this->fullscreen = false;
-        this->screenOffset = 40.0f;
     }
 }
 
@@ -829,35 +909,25 @@ void GfxCitro3d::ReadPixels(i32 x, i32 y, i32 width, i32 height, const void *pix
 void GfxCitro3d::SwapBuffers(){
     // End the current frame
     C3D_FrameEnd(0);
-
-    float slider = osGet3DSliderState();
-
-    if(slider > 0.0f){
-        this->Enable3d(true);
-    }else{
-        this->Enable3d(false);
-    }
-
-    // Start the next frame
-    C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
-
-    this->vertexWriteOffset = 0;
-    this->vertexCount = 0;
+    this->first_draw = true;
 }
 
 void GfxCitro3d::Enable3d(bool enable){
-
     if(enable == this->use3d){
         return;
     }
 
     if(enable){
+        this->SetWideMode(false);
         gfxSet3D(true);
         this->use3d = true;    
     }else{
         gfxSet3D(false);
         this->use3d = false;
+        this->SetWideMode(true);
     }
+
+    this->dirtyFrameBuffer = true;
 }
 
 static double TicksToMilliseconds(u64 ticks)
@@ -869,6 +939,29 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 {
     GPU_Primitive_t C3DPrim;
     C3DPrim = static_cast<GPU_Primitive_t>(type);
+
+    if(this->first_draw){
+        float slider = osGet3DSliderState();
+
+        if(slider > 0.0f){
+            this->Enable3d(true);
+        }else{
+            this->Enable3d(false);
+        }
+
+        if(this->dirtyFrameBuffer){
+            this->SetupFrameBuffers();
+            this->dirtyFrameBuffer = false;
+        }
+
+        // Start the next frame
+        C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
+
+        this->vertexWriteOffset = 0;
+        this->vertexCount = 0;
+
+        this->first_draw = false;
+    }
 
     // fog LUT must be generated after the engine has set the projection matrix
     this->setFogLut();
