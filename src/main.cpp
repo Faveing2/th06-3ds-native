@@ -77,8 +77,6 @@ restart:
 
     g_GameWindow.curFrame = 0;
 
-    g_Supervisor.cfg.frameskipConfig = is_new_3ds() ? 0 : 1;
-
     while (aptMainLoop())
     {
         SDL_Event e;
