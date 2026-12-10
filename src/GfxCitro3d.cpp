@@ -502,7 +502,7 @@ void GfxCitro3d::SetupFrameBuffers(){
             this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
             C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
             C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
-            // gfxSetWide must be called be gfxSet3D as it sets the display mode to 2d :)
+            // gfxSetWide must be called before gfxSet3D as it sets the display mode to 2d :)
             gfxSetWide(false);
             gfxSet3D(true);
             this->use3d = true;
@@ -584,14 +584,10 @@ void GfxCitro3d::SetFullScreen(bool enable){
 
 
 void GfxCitro3d::SetViewport(i32 x, i32 y, i32 width, i32 height){
-    //utils::DebugPrint("Set Viewport");
     viewport3ds[0] = x;
     viewport3ds[1] = y;
     viewport3ds[2] = width;
     viewport3ds[3] = height;
-
-    // const f32 scalex = 0.5f; //0.625f; (For full screen) // x scale
-    // const f32 scaley = 0.5f;
 
     f32 screenX = 0;
 
@@ -966,10 +962,11 @@ void GfxCitro3d::Enable3d(bool enable){
     }
 
     if(enable){
+        this->previousDisplayMode = this->displayMode;
         this->SetDisplayMode(GFX_3D);
         this->use3d = true;
     }else{
-        this->SetDisplayMode(GFX_NORMAL);
+        this->SetDisplayMode(this->previousDisplayMode);
         this->use3d = false;
     }
 

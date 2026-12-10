@@ -90,7 +90,7 @@ struct GfxCitro3d : GfxInterface
     virtual float getVertexBufferUsage();
 
     virtual void setFogLut();
-    
+
     virtual void SetupFrameBuffers();
     virtual void SetDisplayMode(DisplayMode mode);
     virtual void ToggleDisplayMode();
@@ -169,6 +169,8 @@ struct GfxCitro3d : GfxInterface
         bool use3d = false;
 
         DisplayMode displayMode;
+        // Used for when we switch out of 3d mode
+        DisplayMode previousDisplayMode;
     
         f32 screenOffset = 40.0f;
         f32 resY = 800.0f;
