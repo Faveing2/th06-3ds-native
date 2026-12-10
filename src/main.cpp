@@ -16,7 +16,7 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
-#define VERSION "v1.2.0"
+#define VERSION "v1.3.0"
 
 static bool is_new_3ds(void) {
     bool is_new = false;

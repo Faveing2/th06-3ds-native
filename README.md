@@ -12,6 +12,7 @@ This project is a port of [GensokyoClub's Th06 Decomplilation](https://github.co
 
 - Switch between 5:3 and 4:3 aspect ratio using display mode in options.
 - Experimental stereoscopic 3d rendering support
+- 800px antialiased mode support (Use select to change modes)
 - Smooth audio playback via [Opendsp](https://github.com/Cellenseres/OpenDSP)
 
 # Screenshots
@@ -42,7 +43,7 @@ sdmc
 
 Download and install the CIA/3dsx file from the releases section or scan this QR code in FBI:
 
-![FBI install QR code](assets/v1.2.0.png)
+![FBI install QR code](assets/v1.3.0.png)
 
 # Updating
 
@@ -84,7 +85,7 @@ make
 ```
 
 # Future Work
-- Adjust the game to utilize the bottom screen of the 3ds
+- Settings menu to adjust various graphic options
 - Old3ds performance improvement
 - Allow 3ds buttons to be remapped
 - TH6NC soundtrack converter
