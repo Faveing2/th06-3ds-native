@@ -8,8 +8,66 @@
 
 #include "ZunMath.hpp"
 #include "GameWindow.hpp"
+#include <cmath>
+#include <3ds.h>
+#include <SDL2/SDL.h>
 
 #define PIXEL_OFFSET 22.0f
+
+#define PI_F 3.14159265
+#define PI2_F PI_F * 2
+#define PISQR PI_F*PI_F
+#define PI_2_F   1.57079632f
+#define PI_4_F    0.78539816f
+#define INV_TWO_PI 0.15915494f
+
+//https://www.dsprelated.com/showarticle/1052.php
+f32 FastAtan2(f32 y, f32 x)
+{
+    float abs_y = fabsf(y) + 1e-10f;
+    float r = (x - copysignf(abs_y, x)) / (abs_y + fabsf(x));
+    float angle = PI_2_F - copysignf(PI_4_F, x);
+    
+    // Cubic polynomial approximation
+    angle += (0.1963f * r * r - 0.9817f) * r;
+
+    return copysignf(angle, y);
+}
+
+void InitTrigTable()
+{
+    for (int i = 0; i < LUT_SIZE; ++i) {
+        f32 angle =(2.0f * M_PI * i) / (f32)LUT_SIZE;
+
+        sinTable[i] = std::sin(angle);
+    }
+}
+
+f32 FastSin_LUT(f32 angle)
+{
+    f32 scaled = (angle) * (LUT_FACTOR);
+    return sinTable[(int)scaled & LUT_MASK];
+}
+
+f32 FastCos_LUT(f32 angle){
+    f32 scaled = (angle) * (LUT_FACTOR);
+    return sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
+}
+
+f32 FastSin_Poly(f32 angle){
+    angle -= PI2_F * std::floor((angle + PI_F) * INV_TWO_PI);
+
+    constexpr f32 B = 4.0f / PI_F;
+    constexpr f32 C = -4.0f / (PISQR);
+    constexpr f32 P = 0.225f; // Extra precision weight
+
+    f32 y = B * angle + C * angle * std::fabs(angle);
+    return P * (y * std::fabs(y) - y) + y;
+}
+
+f32 FastCos_Poly(f32 angle){
+    return FastSin_Poly(angle + (PI_F * 0.5f));
+}
 
 void ZunViewport::Set() const
 {

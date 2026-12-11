@@ -4,23 +4,17 @@
 #include <tex3ds.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "GfxCitro3d.hpp"
 #include "GameWindow.hpp"
 #include "Supervisor.hpp"
 #include "utils.hpp"
 #include <vector>
-#include <memory>
-#include <SDL2/SDL.h>
-#include "Controller.hpp"
-#include "AnmManager.hpp"
 #include <algorithm>
-#include "Supervisor.hpp"
 
 // Compiled vertex shader
 #include "ff_shbin.h"
 
-// Amnmanage has a vertex buffer of 98304 so I'm copying that
+// Amnmanage has a vertex buffer of 98304 so I'm copying that (I guess strickly there could be more than this since sometimes the backend draw calll is used, however in practice I never see the vertex buffer fill up)
 #define MAX_VERTICES 98304
 
 static PrintConsole bottomScreen;
@@ -33,6 +27,15 @@ static PrintConsole bottomScreen;
 	(GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | \
 	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
 	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO))
+
+#define DISPLAY_TRANSFER_FLAGS_AA \
+	(GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(0) | GX_TRANSFER_RAW_COPY(0) | \
+	GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) | GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8) | \
+	GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_X))
+
+static const SDL_PixelFormatEnum g_TextureFormatSDLMapping[6] = {SDL_PIXELFORMAT_UNKNOWN,  SDL_PIXELFORMAT_RGBA32,
+                                                                 SDL_PIXELFORMAT_RGBA5551, SDL_PIXELFORMAT_RGB565,
+                                                                 SDL_PIXELFORMAT_RGB24,    SDL_PIXELFORMAT_RGBA4444};
 
 GfxInterface *GfxCitro3d::Create(){
 
@@ -52,13 +55,19 @@ GfxInterface *GfxCitro3d::Init(){
 
     C3D_Init(0x150000);
 
-    self->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
-    self->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+    SDL_Log("GfxINIT");
 
-    C3D_RenderTargetSetOutput(self->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
-    C3D_RenderTargetSetOutput(self->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS);   
+    Result res = cfguInit();
+    CFGU_GetSystemModel(&self->sysModel);
+    cfguExit();
 
-    gfxSet3D(false);
+    self->SetDisplayMode(GFX_NORMAL);
+
+    // self->SetWideMode(true);
+
+    // //self->Enable3d(false);
+
+    self->SetupFrameBuffers(); 
 
     // Create the vertex shader
     self->shader_dvlb = DVLB_ParseFile((u32*)ff_shbin, ff_shbin_size);
@@ -227,23 +236,23 @@ void GfxCitro3d::setFogLut(){
         previous = value;
     }
 
-    FogLut_FromArray(&this->fogLuts[this->fogLutPointer].table, data);
-    this->fogLuts[this->fogLutPointer].fogFar = this->fogFar;
-    this->fogLuts[this->fogLutPointer].fogNear = this->fogNear;
-    this->fogLuts[this->fogLutPointer].depthFar = this->depthFar3ds;
-    this->fogLuts[this->fogLutPointer].depthNear = this->depthNear3ds;
+    FogLut_FromArray(&this->fogLuts[this->fogLutIndex].table, data);
+    this->fogLuts[this->fogLutIndex].fogFar = this->fogFar;
+    this->fogLuts[this->fogLutIndex].fogNear = this->fogNear;
+    this->fogLuts[this->fogLutIndex].depthFar = this->depthFar3ds;
+    this->fogLuts[this->fogLutIndex].depthNear = this->depthNear3ds;
 
-    C3D_FogLutBind(&this->fogLuts[this->fogLutPointer].table);
+    C3D_FogLutBind(&this->fogLuts[this->fogLutIndex].table);
 
-    this->fogTableAppliedIdx = this->fogLutPointer;
+    this->fogTableAppliedIdx = this->fogLutIndex;
 
     // If we run out of fog tables then start over
-    if(this->fogLutPointer+1 == FOG_TABLES){
-        this->fogLutPointer = 0;
+    if(this->fogLutIndex+1 == FOG_TABLES){
+        this->fogLutIndex = 0;
         // Basically invalidates the LUT
-        this->fogLuts[this->fogLutPointer].fogFar = -1.0f;
+        this->fogLuts[this->fogLutIndex].fogFar = -1.0f;
     }else{
-        this->fogLutPointer += 1;
+        this->fogLutIndex += 1;
     }
 }
 
@@ -443,29 +452,142 @@ void GfxCitro3d::GetDepthRange(f32 *depthRange){
     depthRange[1] = this->depthFar3ds;
 }
 
+void GfxCitro3d::ToggleDisplayMode(){
+    switch (this->displayMode)
+    {
+    case GFX_3D:
+        // If we're in 3d mode then we don't want to change it out of it unless the slider is turned off.
+        return;
+        break;
+    case GFX_NORMAL:
+        this->SetDisplayMode(GFX_WIDE);
+        break;
+    case GFX_WIDE:
+        this->SetDisplayMode(GFX_WIDE_AA);
+        break;
+    case GFX_WIDE_AA:
+        this->SetDisplayMode(GFX_NORMAL);
+        break;
+    }
+}
+
+void GfxCitro3d::SetDisplayMode(DisplayMode mode){
+    if(this->displayMode == mode){
+        return;
+    }
+
+    // old2ds does not support 800px mode or 3d :(
+    if(this->sysModel == CFG_MODEL_2DS){
+        this->displayMode = GFX_NORMAL;
+        return;
+    }
+
+    this->displayMode = mode;
+    this->dirtyFrameBuffer = true;
+}
+
+void GfxCitro3d::SetupFrameBuffers(){
+    if(this->leftTarget){
+        C3D_RenderTargetDelete(this->leftTarget);
+        this->leftTarget = nullptr;
+    }
+    if(this->rightTarget){
+        C3D_RenderTargetDelete(this->rightTarget);
+        this->rightTarget = nullptr;
+    }
+
+    switch(this->displayMode){
+        case GFX_3D:
+            this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            this->rightTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            C3D_RenderTargetSetOutput(this->rightTarget,GFX_TOP,GFX_RIGHT,DISPLAY_TRANSFER_FLAGS); 
+            // gfxSetWide must be called before gfxSet3D as it sets the display mode to 2d :)
+            gfxSetWide(false);
+            gfxSet3D(true);
+            this->use3d = true;
+            break;
+        case GFX_NORMAL:
+            this->leftTarget = C3D_RenderTargetCreate(240, 400, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            gfxSet3D(false);
+            gfxSetWide(false);
+            this->use3d = false;
+            break;
+        case GFX_WIDE:
+            this->leftTarget = C3D_RenderTargetCreate(240, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS);
+            gfxSet3D(false);
+            gfxSetWide(true);
+            this->use3d = false;
+            break;
+        case GFX_WIDE_AA:
+            this->leftTarget = C3D_RenderTargetCreate(480, 800, GPU_RB_RGBA8, GPU_RB_DEPTH24_STENCIL8);
+            C3D_RenderTargetSetOutput(this->leftTarget,GFX_TOP,GFX_LEFT,DISPLAY_TRANSFER_FLAGS_AA);
+            gfxSet3D(false);
+            gfxSetWide(true);
+            this->use3d = false;
+            break;
+    }
+    this->SetFullScreen(this->fullscreen);
+}
+
+// At some point rename to a better name
 void GfxCitro3d::SetFullScreen(bool enable){
     if(enable){
-        this->scalex = 0.625;
-        this->scaley = 0.5f;
-        this->fullscreen = true;
+        if(this->displayMode == GFX_3D){
+            this->scalex = 0.625f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_NORMAL){
+            this->scalex = 0.625f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE){
+            this->scalex = 0.625f * 2.0f;
+            this->scaley = 0.5f;
+            this->resY = 800;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE_AA){
+            this->scalex = 0.625f * 2.0f;
+            this->scaley = 0.5f * 2.0f;
+            this->resY = 800;
+            this->screenOffset = 40.0f;
+        }
     }else{
-        this->scalex = 0.5f;
-        this->scaley = 0.5f;
-        this->fullscreen = false;
-        this->screenOffset = 40.0f;
+        if(this->displayMode == GFX_3D){
+            this->scalex = 0.5f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_NORMAL){
+            this->scalex = 0.5f;
+            this->scaley = 0.5f;
+            this->resY = 400;
+            this->screenOffset = 40.0f;
+        }else if(this->displayMode == GFX_WIDE){
+            this->scalex = 0.5f * 2.0f;
+            this->scaley = 0.5f;
+            this->resY = 800;
+            this->screenOffset = 80.0f;
+        }else if(this->displayMode == GFX_WIDE_AA){
+            this->scalex = 0.5f * 2.0f;
+            this->scaley = 0.5f * 2.0f;
+            this->resY = 800;
+            this->screenOffset = 80.0f;
+        }
     }
+    this->fullscreen = enable;
 }
 
 
 void GfxCitro3d::SetViewport(i32 x, i32 y, i32 width, i32 height){
-    //utils::DebugPrint("Set Viewport");
     viewport3ds[0] = x;
     viewport3ds[1] = y;
     viewport3ds[2] = width;
     viewport3ds[3] = height;
-
-    // const f32 scalex = 0.5f; //0.625f; (For full screen) // x scale
-    // const f32 scaley = 0.5f;
 
     f32 screenX = 0;
 
@@ -671,13 +793,7 @@ static unsigned MortonIndex8(unsigned x, unsigned y)
            ((y & 4) << 3);
 }
 
-std::vector<u8> SwizzleTexture(
-    const void* source,
-    u32 width,
-    u32 height,
-    GPU_TEXCOLOR format
-    )
-{
+std::vector<u8> SwizzleTexture(const void* source,u32 width,u32 height,GPU_TEXCOLOR format){
 
     u32 paddedWidth;
     u32 paddedHeight;
@@ -687,22 +803,13 @@ std::vector<u8> SwizzleTexture(
     if (!source || bytesPerPixel == 0 || width == 0 || height == 0)
         return {};
 
-    // Round each dimension up to the next multiple of 8.
-
+    // Round each dimension up to the next multiple of 2.
     paddedWidth = BitCeil(width);
     paddedHeight = BitCeil(height);
 
-    //Not correctly calculating the padding values
-    // paddedWidth  = (width  + 7) & ~7u;
-    // paddedHeight = (height + 7) & ~7u;
     const u8* input = (const u8*)(source);
 
-    std::vector<u8> output(
-        (std::size_t)(paddedWidth) *
-        paddedHeight *
-        bytesPerPixel,
-        0
-    );
+    std::vector<u8> output((std::size_t)(paddedWidth) * paddedHeight * bytesPerPixel,0);
 
     const u32 tilesAcross = paddedWidth / 8;
 
@@ -716,20 +823,13 @@ std::vector<u8> SwizzleTexture(
             const u32 localX = x % 8;
             const u32 localY = y % 8;
 
-            const u32 tileIndex =
-                tileY * tilesAcross + tileX;
+            const u32 tileIndex = tileY * tilesAcross + tileX;
 
-            const u32 pixelIndex =
-                tileIndex * 64 +
-                MortonIndex8(localX, localY);
+            const u32 pixelIndex = tileIndex * 64 + MortonIndex8(localX, localY);
 
-            const std::size_t sourceOffset =
-                ((std::size_t)(y) * width + x) *
-                bytesPerPixel;
+            const std::size_t sourceOffset = ((std::size_t)(y) * width + x) * bytesPerPixel;
 
-            const std::size_t outputOffset =
-                (std::size_t)(pixelIndex) *
-                bytesPerPixel;
+            const std::size_t outputOffset = (std::size_t)(pixelIndex) * bytesPerPixel;
 
             // For some reason this pixel format is reversed?
             if (format == GPU_RGBA8){
@@ -741,11 +841,7 @@ std::vector<u8> SwizzleTexture(
                 dst[2] = src[1];
                 dst[3] = src[0];
             }else{
-            std::memcpy(
-                output.data() + outputOffset,
-                input + sourceOffset,
-                bytesPerPixel
-            );   
+            std::memcpy(output.data() + outputOffset, input + sourceOffset, bytesPerPixel);
             }
         }
     }
@@ -753,11 +849,33 @@ std::vector<u8> SwizzleTexture(
     return output;
 }
 
-void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDataType type, const void *data){
-    //utils::DebugPrint("Setting Texture Image");
+static SDL_PixelFormatEnum GetSDLSourceFormat(PixelFormat fmt,PixelDataType type){
 
+    switch (type)
+    {
+    case PIXEL_UNSIGNED_BYTE:
+        if (fmt == PIXEL_RGB){
+            return SDL_PIXELFORMAT_RGB24;
+        }else{
+            return SDL_PIXELFORMAT_RGBA32;
+        }
+    case PIXEL_UNSIGNED_SHORT_4_4_4_4:
+        return SDL_PIXELFORMAT_RGBA4444;
+    case PIXEL_UNSIGNED_SHORT_5_5_5_1:
+        return SDL_PIXELFORMAT_RGBA5551;
+    case PIXEL_UNSIGNED_SHORT_5_6_5:
+        return SDL_PIXELFORMAT_RGB565;
+    default:
+        return SDL_PIXELFORMAT_UNKNOWN;
+    }
+}
+
+void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDataType type, const void *data){
     u32 paddedwidth;
     u32 paddedheight;
+
+    const void* source = data;
+    std::vector<u8> converted;
 
     if(!data){
         return;
@@ -767,6 +885,22 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
     {
         GPU_TEXCOLOR textureFormat = Get3DSPixelFormat(fmt, type);
 
+        // Basically now I'm converting any pixel formats to RGBA8 so that it can be minmapped
+        if(textureFormat != GPU_RGBA8 && textureFormat != GPU_RGB8){
+            SDL_PixelFormatEnum sourceFormat = GetSDLSourceFormat(fmt, type);
+
+            const int sourcePitch = width * SDL_BYTESPERPIXEL(sourceFormat);
+            const int destinationPitch = width * SDL_BYTESPERPIXEL(SDL_PIXELFORMAT_RGBA32);
+
+            converted.resize(static_cast<size_t>(destinationPitch) * height);
+
+            SDL_ConvertPixels(width, height, sourceFormat, data, sourcePitch, SDL_PIXELFORMAT_RGBA32, converted.data(), destinationPitch);
+
+            textureFormat = GPU_RGBA8;
+
+            source = converted.data();
+        }
+
         paddedwidth = BitCeil(width);
         paddedheight = BitCeil(height);
 
@@ -775,8 +909,8 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
         this->boundTexture3ds->format = fmt;
         this->boundTexture3ds->type = type;
 
-        std::vector<u8> converted = SwizzleTexture(
-            data,
+        std::vector<u8> swizzled = SwizzleTexture(
+            source,
             width,
             height,
             textureFormat
@@ -784,11 +918,13 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
 
         C3D_TexDelete(&this->boundTexture3ds->texObject);
 
-        C3D_TexInit(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
+        C3D_TexInitMipmap(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
         C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
+        C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,GPU_LINEAR);
         C3D_TexSetWrap(&this->boundTexture3ds->texObject, GPU_REPEAT, GPU_REPEAT);
 
-        C3D_TexUpload(&this->boundTexture3ds->texObject, converted.data());
+        C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());
+        C3D_TexGenerateMipmap(&this->boundTexture3ds->texObject, GPU_TEXFACE_2D);
         C3D_TexFlush(&this->boundTexture3ds->texObject);
     }
 }
@@ -815,42 +951,39 @@ void GfxCitro3d::ReadPixels(i32 x, i32 y, i32 width, i32 height, const void *pix
 }
 
 void GfxCitro3d::SwapBuffers(){
-    this->first_draw = true;
+    // End the current frame
     C3D_FrameEnd(0);
+    this->first_draw = true;
 }
 
 void GfxCitro3d::Enable3d(bool enable){
-
     if(enable == this->use3d){
         return;
     }
 
     if(enable){
-        gfxSet3D(true);
-        this->use3d = true;    
+        this->previousDisplayMode = this->displayMode;
+        this->SetDisplayMode(GFX_3D);
+        this->use3d = true;
     }else{
-        gfxSet3D(false);
+        this->SetDisplayMode(this->previousDisplayMode);
         this->use3d = false;
     }
+
+    this->dirtyFrameBuffer = true;
+}
+
+static double TicksToMilliseconds(u64 ticks)
+{
+    return (double)ticks * 1000.0 / SYSCLOCK_ARM11;
 }
 
 void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 {
-
     GPU_Primitive_t C3DPrim;
-
-    switch(type)
-    {
-    case PRIM_TRIANGLES:
-        C3DPrim = GPU_TRIANGLES;
-        break;
-    case PRIM_TRIANGLE_STRIP:
-        C3DPrim = GPU_TRIANGLE_STRIP;
-        break;
-    }
+    C3DPrim = static_cast<GPU_Primitive_t>(type);
 
     if(this->first_draw){
-
         float slider = osGet3DSliderState();
 
         if(slider > 0.0f){
@@ -859,17 +992,25 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
             this->Enable3d(false);
         }
 
+        if(this->dirtyFrameBuffer){
+            this->SetupFrameBuffers();
+            this->dirtyFrameBuffer = false;
+        }
+
+        // Start the next frame
         C3D_FrameBegin(C3D_FRAME_SYNCDRAW);
 
-        this->first_draw = false;
         this->vertexWriteOffset = 0;
         this->vertexCount = 0;
+
+        this->first_draw = false;
     }
 
     // fog LUT must be generated after the engine has set the projection matrix
     this->setFogLut();
 
     if((this->vertexCount + count) >= MAX_VERTICES){
+        // I'm gonna be amazed of this ever runs
         g_GameErrorContext.Log("Vertex buffer is full, skipping draw\n");
         return;
     }
@@ -881,7 +1022,7 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
     const u8* base_diffuse = (const u8*)(this->diffuseData);
 
     // The case where both texcoord and usediffuse are both true never runs.
-    if(this->useTexCoord && !this->useDiffuse){
+    if(this->useTexCoord){
         for(int i = 0; i < count; i++){
                 const u8* vertex_pos = base_pos + i * this->vertexStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].x, vertex_pos, 3*sizeof(f32));
@@ -889,18 +1030,11 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
                 const u8* vertex_tex = base_tex + i * this->texCoordStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].u, vertex_tex, 2*sizeof(f32));
 
-                this->vertexBuffer[firstVertex+i].r = 0;
-                this->vertexBuffer[firstVertex+i].g = 0;
-                this->vertexBuffer[firstVertex+i].b = 0;
-                this->vertexBuffer[firstVertex+i].a = 0; 
         }
-    }else if(!this->useTexCoord && this->useDiffuse){
+    }else{
         for(int i = 0; i < count; i++){
                 const u8* vertex_pos = base_pos + i * this->vertexStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].x, vertex_pos, 3*sizeof(f32));
-
-                this->vertexBuffer[firstVertex+i].u = 0.0f;
-                this->vertexBuffer[firstVertex+i].v = 0.0f;
             
                 const u8* vertex_diffuse = base_diffuse + i * this->diffuseStride;
                 std::memcpy(&this->vertexBuffer[firstVertex+i].r, vertex_diffuse, 4*sizeof(u8));
@@ -909,6 +1043,8 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 
     this->vertexWriteOffset += count;
     this->vertexCount += count;
+
+    C3D_SetScissor(GPU_SCISSOR_NORMAL, this->targetX, this->targetY, this->screenH + this->targetX, this->screenW + this->targetY);
 
     if(this->use3d){
         // Left frame buffer
@@ -923,8 +1059,6 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         C3D_FrameDrawOn(this->rightTarget);
         C3D_SetViewport(this->targetX,this->targetY,this->screenH,this->screenW);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_projection,&this->projectionMatrixRight);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_modelView,&this->modelViewMatrix);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_textureMatrix,&this->textureMatrixMatrix);
         C3D_DrawArrays(C3DPrim, firstVertex, count); 
     }else{
         C3D_FrameDrawOn(this->leftTarget);

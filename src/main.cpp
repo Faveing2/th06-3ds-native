@@ -16,6 +16,13 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
+#define VERSION "v1.3.0"
+
+static bool is_new_3ds(void) {
+    bool is_new = false;
+    APT_CheckNew3DS(&is_new);
+    return is_new;
+}
 
 int main(int argc, char *argv[])
 {
@@ -25,12 +32,15 @@ int main(int argc, char *argv[])
     i32 renderResult = 0;
 
     romfsInit();
+    InitTrigTable();
 
     if (g_Supervisor.LoadConfig(TH_CONFIG_FILE) != ZUN_SUCCESS)
     {
         g_GameErrorContext.Flush();
         return -1;
     }
+
+    g_GameErrorContext.Log(VERSION);
 
     //    if (GameWindow::InitD3dInterface())
     //    {
@@ -56,14 +66,6 @@ restart:
         return 1;
     }
 
-    // if(!logFile){
-    //     std::printf(
-    //         "fopen failed: %s\n",
-    //         std::strerror(errno)
-    //     );
-    // }
-
-
     g_SoundPlayer.InitializeDSound();
     Controller::GetJoystickCaps();
     Controller::ResetKeyboard();
@@ -72,14 +74,8 @@ restart:
     {
         goto stop;
     }
-    // if (!g_Supervisor.cfg.windowed)
-    // {
-    //     SDL_ShowCursor(SDL_DISABLE);
-    // }
 
     g_GameWindow.curFrame = 0;
-
-    //g_GfxBackend->ToggleFullScreen();
 
     while (aptMainLoop())
     {
