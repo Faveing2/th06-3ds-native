@@ -89,17 +89,46 @@ inline u16 RotateLeft16(u16 n, u8 s)
 
 #endif
 
+#define LUT_SIZE 1024
+#define LUT_MASK (LUT_SIZE - 1)
+#define QUARTER_CIRCLE (LUT_SIZE / 4)
+#define LUT_FACTOR LUT_SIZE/ZUN_2PI
+static f32 sinTable[LUT_SIZE];
+
+void InitTrigTable();
+
+f32 FastAtan2(f32 x, f32 y);
+f32 FastSin_LUT(f32 x);
+f32 FastCos_LUT(f32 x);
+f32 FastSin_Poly(f32 x);
+f32 FastCos_Poly(f32 x);
+
 // EoSD makes extensive use of the float versions of math functions made standard in C99
 //   These were mostly added to C++ with C++17, but GNU bikeshedded so hard, they didn't add
 //   them to their headers until 2023. To allow compilation where the older headers are
 //   still used, these macros force the overloaded float version of the base math function.
-#define ZUN_SINF(angle) (std::sin((f32)(angle)))
-#define ZUN_COSF(angle) (std::cos((f32)(angle)))
+
+#ifdef _3DS_ATAN2_OPTIMIZATION
+#define ZUN_ATAN2F(x, y) (FastAtan2((f32)(x), (f32)(y)))
+#else
+#define ZUN_ATAN2F(x, y) (std::atan2f((f32)(x), (f32)(y)))
+#endif
+
+#ifdef _3DS_TRIG_OPTIMIZATIONS_LUT
+#define ZUN_SINF(angle) (FastSin_LUT((f32)(angle)))
+#define ZUN_COSF(angle) (FastCos_LUT((f32)(angle)))
+#elif _3DS_TRIG_OPTIMIZATIONS_POLY
+#define ZUN_SINF(angle) (FastSin_Poly((f32)(angle)))
+#define ZUN_COSF(angle) (FastCos_Poly((f32)(angle)))
+#else
+#define ZUN_SINF(angle) (std::sinf((f32)(angle)))
+#define ZUN_COSF(angle) (std::cosf((f32)(angle)))
+#endif
+
 #define ZUN_TANF(angle) (std::tan((f32)(angle)))
 #define ZUN_SQRTF(n) (std::sqrt((f32)(n)))
 #define ZUN_FABSF(n) (std::fabs((f32)(n)))
 #define ZUN_FMODF(x, y) (std::fmod((f32)(x), (f32)(y)))
-#define ZUN_ATAN2F(x, y) (std::atan2((f32)(x), (f32)(y)))
 #define ZUN_POWF(x, y) (std::pow((f32)(x), (f32)(y)))
 #define ZUN_RINTF(n) (std::rintf((f32)(x)))
 
@@ -479,17 +508,38 @@ struct ZunViewport
 
 #define RADIANS(degrees) ((degrees * ZUN_PI / 180.0f))
 
+// #ifdef _3DS_TRIG_OPTIMIZATIONS
+// inline void fsincos_wrapper(f32 *out_sine, f32 *out_cosine, f32 angle)
+// {
+//     // printf("angle %f\n", angle);
+//     // *out_sine = std::sin(angle);
+//     // *out_cosine = std::cos(angle);
+//     f32 scaled = (angle + ZUN_PI) * (LUT_FACTOR);
+//     *out_sine = sinTable[(int)scaled & LUT_MASK];
+//     *out_cosine = sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
+// }
+// inline void sincosmul(ZunVec3 *out_vel, f32 input, f32 multiplier)
+// {
+//     // out_vel->x = std::cos(input) * multiplier;
+//     // out_vel->y = std::sin(input) * multiplier;
+//     f32 scaled = (input + ZUN_PI) * (LUT_FACTOR);
+//     out_vel->x = sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK] * multiplier;
+//     out_vel->y = sinTable[((int)scaled) & LUT_MASK] * multiplier;
+// }
+// #else
 inline void fsincos_wrapper(f32 *out_sine, f32 *out_cosine, f32 angle)
 {
-    *out_sine = std::sin(angle);
-    *out_cosine = std::cos(angle);
+    *out_sine = ZUN_SINF(angle);
+    *out_cosine = ZUN_COSF(angle);
 }
-
 inline void sincosmul(ZunVec3 *out_vel, f32 input, f32 multiplier)
 {
-    out_vel->x = std::cos(input) * multiplier;
-    out_vel->y = std::sin(input) * multiplier;
+    // out_vel->x = std::cos(input) * multiplier;
+    // out_vel->y = std::sin(input) * multiplier;
+    out_vel->x = ZUN_COSF(input) * multiplier;
+    out_vel->y = ZUN_SINF(input) * multiplier;
 }
+// #endif
 
 inline f32 invertf(f32 x)
 {
@@ -550,7 +600,6 @@ inline ZunMatrix createViewMatrix(const ZunVec3 &camera, const ZunVec3 &target, 
 // Sets matrix mode to projection and clobbers current matrix
 inline ZunMatrix perspectiveMatrixFromFOV(f32 verticalFOV, f32 aspectRatio, f32 nearPlane, f32 farPlane)
 {
-
     // I believe the matrix this generates is not compatible with the way the PICA200 renders, it could be a clip space issue?
     // So citro3d has a helper function to generate the correct perspective matrix void Mtx_Persp(C3D_Mtx* mtx, float fovy, float aspect, float near, float far, bool isLeftHanded);
     // So the plan might be to use this to generate a correct perspective matrix, then turn it into a zun matrix and return that. So that the matrix sent to the Citro3d backend is correct. 

@@ -14,8 +14,8 @@
 struct Vertex3DS
 {
     f32 x, y, z;
-    f32 u, v;
-    u8 r,g,b,a;
+    f32 u, v = 0.0f;
+    u8 r,g,b,a = 255;
 };
 
 struct fogLut
@@ -90,6 +90,10 @@ struct GfxCitro3d : GfxInterface
     virtual float getVertexBufferUsage();
 
     virtual void setFogLut();
+
+    virtual void SetupFrameBuffers();
+    virtual void SetDisplayMode(DisplayMode mode);
+    virtual void ToggleDisplayMode();
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);
 
     // Added a deconstructor to make sure that the vertex buffer is released and C3D is released
@@ -130,7 +134,6 @@ struct GfxCitro3d : GfxInterface
         f32 fogNear = 0;
         f32 fogFar = 0;
 
-        bool use3d = false;
         bool first_draw=true;
 
         void *vertexData;
@@ -160,11 +163,24 @@ struct GfxCitro3d : GfxInterface
         f32 scaley = 0.5f;
 
         bool fullscreen = true;
-        f32 screenOffset = 40.0f;
-        f32 resY = 400.0f;
+        bool wideMode = false;
+        // If we change the state that requires the framebuffers to be changed, set this to true.
+        bool dirtyFrameBuffer = false;
+        bool use3d = false;
 
-        C3D_RenderTarget* leftTarget;
-        C3D_RenderTarget* rightTarget;
+        DisplayMode displayMode;
+        // Used for when we switch out of 3d mode
+        DisplayMode previousDisplayMode;
+    
+        f32 screenOffset = 40.0f;
+        f32 resY = 800.0f;
+
+        C3D_RenderTarget* leftTarget = nullptr;
+        C3D_RenderTarget* rightTarget = nullptr;
+
+        // Why does CFGU_GetSystemModel not return the anum type??
+        //CFG_SystemModel sysModel;
+        u8 sysModel;
 
         std::size_t vertexCapacity;
         i32 vertexCount;

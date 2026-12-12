@@ -16,6 +16,8 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
+#define VERSION "v1.3.0"
+
 static bool is_new_3ds(void) {
     bool is_new = false;
     APT_CheckNew3DS(&is_new);
@@ -30,12 +32,15 @@ int main(int argc, char *argv[])
     i32 renderResult = 0;
 
     romfsInit();
+    InitTrigTable();
 
     if (g_Supervisor.LoadConfig(TH_CONFIG_FILE) != ZUN_SUCCESS)
     {
         g_GameErrorContext.Flush();
         return -1;
     }
+
+    g_GameErrorContext.Log(VERSION);
 
     //    if (GameWindow::InitD3dInterface())
     //    {
@@ -71,9 +76,6 @@ restart:
     }
 
     g_GameWindow.curFrame = 0;
-
-    // No idea really where to put this so here it will go for now
-    g_Supervisor.cfg.frameskipConfig = is_new_3ds ? 0 : 1;
 
     while (aptMainLoop())
     {

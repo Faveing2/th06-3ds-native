@@ -641,19 +641,41 @@ void AnmManager::LoadSprite(u32 spriteIdx, const AnmLoadedSprite *sprite)
     //   to use nearest filtering for textures, this offsetting would be able to be disabled.
     // Note that this is a quick and dirty fix and I have no idea if it breaks some assumption somewhere
     //   else in the ANM code, but it causes orthographic draws to look visually correct, so ¯\_(ツ)_/¯
-    this->sprites[spriteIdx].uvStart.x =
-        (this->sprites[spriteIdx].startPixelInclusive.x + 0.5f) / this->sprites[spriteIdx].textureWidth;
-    this->sprites[spriteIdx].uvEnd.x =
-        (this->sprites[spriteIdx].endPixelInclusive.x - 0.5f) / this->sprites[spriteIdx].textureWidth;
-    this->sprites[spriteIdx].uvStart.y =
-        (this->sprites[spriteIdx].startPixelInclusive.y + 0.5f) / this->sprites[spriteIdx].textureHeight;
-    this->sprites[spriteIdx].uvEnd.y =
-        (this->sprites[spriteIdx].endPixelInclusive.y - 0.5f) / this->sprites[spriteIdx].textureHeight;
 
-    this->sprites[spriteIdx].widthPx =
-        this->sprites[spriteIdx].endPixelInclusive.x - this->sprites[spriteIdx].startPixelInclusive.x;
-    this->sprites[spriteIdx].heightPx =
-        this->sprites[spriteIdx].endPixelInclusive.y - this->sprites[spriteIdx].startPixelInclusive.y;
+
+
+    // Really crappy hack to fix issues with mipmapping and linear filtering. Bascially the spell effect for reimu is too close to reimu's sprite. So linear filtering is sampling into that sprite causing a white line to appear on reimu's sprite. Bascially this forces a 1px inset for all of reimu's sprites (Or also marisa?).
+    // Technically I believe this makes the texture slightly distorted however I can't tell a difference.
+    // Someday I'll think of a better solution to this.
+    if(this->sprites[spriteIdx].sourceFileIndex == 5){
+        this->sprites[spriteIdx].uvStart.x =
+            (this->sprites[spriteIdx].startPixelInclusive.x + 1.0f) / this->sprites[spriteIdx].textureWidth;
+        this->sprites[spriteIdx].uvEnd.x =
+            (this->sprites[spriteIdx].endPixelInclusive.x - 1.0f) / this->sprites[spriteIdx].textureWidth;
+        this->sprites[spriteIdx].uvStart.y =
+            (this->sprites[spriteIdx].startPixelInclusive.y + 1.0f) / this->sprites[spriteIdx].textureHeight;
+        this->sprites[spriteIdx].uvEnd.y =
+            (this->sprites[spriteIdx].endPixelInclusive.y - 1.0f) / this->sprites[spriteIdx].textureHeight;
+
+        this->sprites[spriteIdx].widthPx =
+            this->sprites[spriteIdx].endPixelInclusive.x - this->sprites[spriteIdx].startPixelInclusive.x;
+        this->sprites[spriteIdx].heightPx =
+            this->sprites[spriteIdx].endPixelInclusive.y - this->sprites[spriteIdx].startPixelInclusive.y;
+    }else{
+        this->sprites[spriteIdx].uvStart.x =
+            (this->sprites[spriteIdx].startPixelInclusive.x + 0.5f) / this->sprites[spriteIdx].textureWidth;
+        this->sprites[spriteIdx].uvEnd.x =
+            (this->sprites[spriteIdx].endPixelInclusive.x - 0.5f) / this->sprites[spriteIdx].textureWidth;
+        this->sprites[spriteIdx].uvStart.y =
+            (this->sprites[spriteIdx].startPixelInclusive.y + 0.5f) / this->sprites[spriteIdx].textureHeight;
+        this->sprites[spriteIdx].uvEnd.y =
+            (this->sprites[spriteIdx].endPixelInclusive.y - 0.5f) / this->sprites[spriteIdx].textureHeight;
+
+        this->sprites[spriteIdx].widthPx =
+            this->sprites[spriteIdx].endPixelInclusive.x - this->sprites[spriteIdx].startPixelInclusive.x;
+        this->sprites[spriteIdx].heightPx =
+            this->sprites[spriteIdx].endPixelInclusive.y - this->sprites[spriteIdx].startPixelInclusive.y;
+    }
 }
 
 ZunResult AnmManager::SetActiveSprite(AnmVm *vm, u32 sprite_index)

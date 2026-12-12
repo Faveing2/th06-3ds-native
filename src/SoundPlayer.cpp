@@ -30,6 +30,8 @@
 // The 3ds DSP has 24 voices, the first two (0 & 1) are dedicated for the bgm. The other 22 can be used for sound effects. I really doubt that the game will use all 24 voices, however it could happen. The offset is set so that sound effects start at channel 3 and do not messup the bgm.
 #define SFX_CHANNEL_COUNT 22
 #define SFX_CHANNEL_OFFSET 2
+// The 3ds DSP's native output is 32.728khz so the SFX will be resampled to this (May or may not reduce CPU load I'm not really sure, but better safe the sorry)
+#define SFX_SAMPLE_RATE NDSP_SAMPLE_RATE
 
 // DirectSound deals with volume by subtracting a number measured in hundredths of decibels from the source sound.
 //   The scale is from 0 (no volume modification) to -10,000 (subtraction of 100 decibels, and basically silent).
@@ -201,7 +203,7 @@ ZunResult SoundPlayer::LoadSound(i32 idx, const char *path, f32 volumeMultiplier
         goto fail;
     };
 
-    if(SDL_BuildAudioCVT(&sampleConversionDesc, wavFormat.format, wavFormat.channels, wavFormat.freq, AUDIO_S16SYS, 1,22050)==1){
+    if(SDL_BuildAudioCVT(&sampleConversionDesc, wavFormat.format, wavFormat.channels, wavFormat.freq, AUDIO_S16SYS, 1,SFX_SAMPLE_RATE)==1){
         sampleConversionDesc.len = wavRawSampleByteCount;
         sampleConversionDesc.buf = new u8[wavRawSampleByteCount * sampleConversionDesc.len_mult];
         std::memcpy(sampleConversionDesc.buf, wavRawSamples, wavRawSampleByteCount);
@@ -268,13 +270,13 @@ bool SoundPlayer::RestartSound(i32 soundIdx, u8 normalize)
     const u32 channel = sound.dspChannel;
     ndspWaveBuf& wave = this->waveBuffers[channel];
 
-    const float gain = 1.0f / std::max<u8>(normalize, 4);
+    const float gain = 0.5f;
 
     // Fully reset the channel and its wave queue.
     ndspChnReset(channel);
 
     ndspChnSetInterp(channel, NDSP_INTERP_NONE);
-    ndspChnSetRate(channel, 22050);
+    ndspChnSetRate(channel, SFX_SAMPLE_RATE);
     ndspChnSetFormat(channel, NDSP_FORMAT_MONO_PCM16);
 
     float mix[12] = {};
@@ -304,7 +306,7 @@ bool SoundPlayer::PlayBufferAndMix(i32 bufIdx, u8 normalize)
         return true;
     }
 
-    const float gain = 1.0f / std::max<u8>(normalize, 4);
+    const float gain = 0.5f;
 
     for (u32 channel = SFX_CHANNEL_OFFSET; channel < SFX_CHANNEL_COUNT; ++channel) {
         ndspWaveBuf& wave = this->waveBuffers[channel];
@@ -315,7 +317,7 @@ bool SoundPlayer::PlayBufferAndMix(i32 bufIdx, u8 normalize)
         }
 
         ndspChnSetInterp(channel, NDSP_INTERP_POLYPHASE);
-        ndspChnSetRate(channel, 22050);
+        ndspChnSetRate(channel, SFX_SAMPLE_RATE);
         ndspChnSetFormat(channel, NDSP_FORMAT_MONO_PCM16);
 
         float mix[12] = {};
@@ -500,6 +502,6 @@ void SoundPlayer::BackgroundMusicPlayerThread()
             this->MixAudio(samplesToAdvance);
         }
 
-        SDL_Delay(5);
+        SDL_Delay(16);
     }
 }
