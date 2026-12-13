@@ -5,11 +5,13 @@
 #include <vector>
 #include <memory>
 #include <3ds.h>
-#include <citro3d.h>
 #include <tex3ds.h>
 #include <stdio.h>
+#include "SettingsMenu.hpp"
  
 #define FOG_TABLES 16
+
+extern SettingsMenu* g_SettingsMenu;
 
 struct Vertex3DS
 {
@@ -94,6 +96,7 @@ struct GfxCitro3d : GfxInterface
     virtual void SetupFrameBuffers();
     virtual void SetDisplayMode(DisplayMode mode);
     virtual void ToggleDisplayMode();
+
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);
 
     // Added a deconstructor to make sure that the vertex buffer is released and C3D is released

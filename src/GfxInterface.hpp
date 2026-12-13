@@ -190,6 +190,7 @@ struct GfxInterface
     virtual void SetupFrameBuffers() = 0;
     virtual void SetDisplayMode(DisplayMode mode) = 0;
     virtual void ToggleDisplayMode() = 0;
+
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);
 
 };
