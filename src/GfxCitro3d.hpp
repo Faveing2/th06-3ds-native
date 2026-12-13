@@ -95,6 +95,8 @@ struct GfxCitro3d : GfxInterface
 
     virtual void SetupFrameBuffers();
     virtual void SetDisplayMode(DisplayMode mode);
+    virtual u8 getSysModel();
+    virtual DisplayMode getDisplayMode();
     virtual void ToggleDisplayMode();
 
     //virtual u8* ReverseTextureRBValues(const u8* data, u32 width, u32 height);

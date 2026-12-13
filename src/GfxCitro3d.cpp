@@ -491,6 +491,14 @@ void GfxCitro3d::SetDisplayMode(DisplayMode mode){
     this->dirtyFrameBuffer = true;
 }
 
+u8 GfxCitro3d::getSysModel(){
+    return this->sysModel;
+}
+
+DisplayMode GfxCitro3d::getDisplayMode(){
+    return this->displayMode;
+}
+
 void GfxCitro3d::SetupFrameBuffers(){
     if(this->leftTarget){
         C3D_RenderTargetDelete(this->leftTarget);

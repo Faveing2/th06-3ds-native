@@ -90,6 +90,15 @@ void SettingsMenu::applySettings(){
     switch (this->selected)
     {
     case DISPLAY_MODE:
+        if(g_GfxBackend->getSysModel() == CFG_MODEL_2DS){
+            this->config[DISPLAY_MODE] -= 1;
+            break;
+        }
+
+        if(g_GfxBackend->getDisplayMode() == GFX_3D){
+            this->config[DISPLAY_MODE] -= 1;
+            break;
+        }
         g_GfxBackend->SetDisplayMode(static_cast<DisplayMode>(this->config[this->selected]));
         break;
     
