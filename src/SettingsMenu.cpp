@@ -4,8 +4,6 @@
 
 #include <string>
 
-#define MENUITEMS 3
-
 SettingsMenu::SettingsMenu(){
 
     //C2D_Prepare();
@@ -17,6 +15,7 @@ SettingsMenu::SettingsMenu(){
     this->config[DISPLAY_MODE] = GFX_NORMAL;
     this->config[ASPECT_RATIO] = FULLSCREEN;
     this->config[FRAMESKIP] = 0;
+    this->config[DEBUG] = 0;
 
     //this->maxConfig = {2,1,1};
 
@@ -104,6 +103,12 @@ void SettingsMenu::applySettings(){
         }else if(this->config[FRAMESKIP] == 1){
             g_Supervisor.cfg.frameskipConfig = 1;
         }
+    case DEBUG:
+        if(this->config[DEBUG] == 0){
+            g_Supervisor.enableDebug = 0;
+        }else if(this->config[DEBUG] == 1){
+            g_Supervisor.enableDebug = 1;
+        }
     default:
         break;
     }
@@ -114,8 +119,6 @@ bool SettingsMenu::getActive(){
 }
 
 void SettingsMenu::draw(){
-
-    //SDL_Log("Drawing\n");
 
     if(this->internalState == STATE_INACTIVE){
         return;
@@ -154,6 +157,10 @@ void SettingsMenu::draw(){
     printf("%s FPS: %s\n",
         selected == 2 ? ">" : " ",
         this->config[FRAMESKIP] ? "30fps" : "60fps");
+
+    printf("%s Debug: %s\n",
+        selected == 3 ? ">" : " ",
+        this->config[DEBUG] ? "ON" : "OFF");
 
     this->dirtyMenu = false;
 

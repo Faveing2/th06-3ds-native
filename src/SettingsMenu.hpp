@@ -4,6 +4,8 @@
 #include <3ds.h>
 #include <stdio.h>
 
+#define MENUITEMS 4
+
 enum state{
     STATE_INACTIVE,
     STATE_ACTIVE,
@@ -13,6 +15,7 @@ enum options{
     DISPLAY_MODE,
     ASPECT_RATIO,
     FRAMESKIP,
+    DEBUG,
 };
 
 enum DISPLAY_MODE_OPTIONS{
@@ -39,8 +42,8 @@ struct SettingsMenu
     private:
         state internalState;
 
-        u8 maxConfig[3] = {2,1,1};
-        u8 config[3];
+        u8 maxConfig[MENUITEMS] = {2,1,1,1};
+        u8 config[MENUITEMS];
 
         u8 selected;
 
