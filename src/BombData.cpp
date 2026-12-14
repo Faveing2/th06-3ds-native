@@ -8,6 +8,7 @@
 #include "ScreenEffect.hpp"
 #include "i18n.hpp"
 #include "utils.hpp"
+#include "GfxCitro3d.hpp"
 
 extern const BombData g_BombData[4] = {
     /* ReimuA  */ {BombData::BombReimuACalc, BombData::BombReimuADraw},
@@ -182,6 +183,11 @@ void BombData::BombReimuACalc(Player *player)
 
 void BombData::BombReimuADraw(Player *player)
 {
+
+    if(!g_SettingsMenu->getRenderBomb()){
+        return;
+    }
+
     i32 idx;
     AnmVm *bombSprite;
 
@@ -328,6 +334,11 @@ void BombData::BombReimuBCalc(Player *player)
 
 void BombData::BombReimuBDraw(Player *player)
 {
+
+    if(!g_SettingsMenu->getRenderBomb()){
+        return;
+    }
+
     AnmVm *bombSprite;
     i32 i;
 
@@ -411,6 +422,10 @@ void BombData::BombMarisaACalc(Player *player)
 
 void BombData::BombMarisaADraw(Player *player)
 {
+
+    if(!g_SettingsMenu->getRenderBomb()){
+        return;
+    }
 
     AnmVm *bombSprite;
     i32 idx;
@@ -518,6 +533,11 @@ void BombData::BombMarisaBCalc(Player *player)
 
 void BombData::BombMarisaBDraw(Player *player)
 {
+
+    if(!g_SettingsMenu->getRenderBomb()){
+        return;
+    }
+
     AnmVm *bombSprite;
     i32 i;
     f32 spriteAngle;

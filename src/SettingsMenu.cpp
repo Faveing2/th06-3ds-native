@@ -13,10 +13,13 @@ SettingsMenu::SettingsMenu(){
     this->config[ASPECT_RATIO] = FULLSCREEN;
     this->config[FRAMESKIP] = 0;
     this->config[DEBUG] = 0;
+    this->config[RENDER_BOMB] = 1;
 
     this->dirtySettings = false;
     this->dirtyMenu = false;
     this->isActive = false;
+
+    this->renderBomb = true;
 
     g_Supervisor.cfg.frameskipConfig = 0;
 }
@@ -114,9 +117,21 @@ void SettingsMenu::applySettings(){
         }else if(this->config[DEBUG] == 1){
             g_Supervisor.enableDebug = 1;
         }
+
+    case RENDER_BOMB:
+        if(this->config[RENDER_BOMB] == 0){
+            this->renderBomb = false;
+        }else{
+            this->renderBomb = true;
+        }
+
     default:
         break;
     }
+}
+
+bool SettingsMenu::getRenderBomb(){
+    return this->renderBomb;
 }
 
 bool SettingsMenu::getActive(){
@@ -159,12 +174,16 @@ void SettingsMenu::draw(){
            selected == 1 ? ">" : " ",
            this->config[ASPECT_RATIO] ? "4:3" : "5:3");
 
-    printf("%s FPS: %s\n",
+    printf("%s Render Bomb Effect: %s\n",
         selected == 2 ? ">" : " ",
+        this->config[RENDER_BOMB] ? "ON" : "OFF");
+
+    printf("%s FPS: %s\n",
+        selected == 3 ? ">" : " ",
         this->config[FRAMESKIP] ? "30fps" : "60fps");
 
     printf("%s Debug: %s\n",
-        selected == 3 ? ">" : " ",
+        selected == 4 ? ">" : " ",
         this->config[DEBUG] ? "ON" : "OFF");
 
     this->dirtyMenu = false;

@@ -4,7 +4,7 @@
 #include <3ds.h>
 #include <stdio.h>
 
-#define MENUITEMS 4
+#define MENUITEMS 5
 
 enum state{
     STATE_INACTIVE,
@@ -14,6 +14,7 @@ enum state{
 enum options{
     DISPLAY_MODE,
     ASPECT_RATIO,
+    RENDER_BOMB,
     FRAMESKIP,
     DEBUG,
 };
@@ -38,11 +39,12 @@ struct SettingsMenu
     virtual void draw();
     virtual void applySettings();
     virtual bool getActive();
+    virtual bool getRenderBomb();
 
     private:
         state internalState;
 
-        u8 maxConfig[MENUITEMS] = {2,1,1,1};
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1};
         u8 config[MENUITEMS];
 
         u8 selected;
@@ -52,4 +54,5 @@ struct SettingsMenu
         bool dirtySettings;
         bool dirtyMenu;
         bool isActive;
+        bool renderBomb;
 };
