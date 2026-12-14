@@ -6,9 +6,6 @@
 
 SettingsMenu::SettingsMenu(){
 
-    //C2D_Prepare();
-    //this->bottomTarget = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-
     this->internalState = STATE_INACTIVE;
     this->selected = DISPLAY_MODE;
 
@@ -16,8 +13,6 @@ SettingsMenu::SettingsMenu(){
     this->config[ASPECT_RATIO] = FULLSCREEN;
     this->config[FRAMESKIP] = 0;
     this->config[DEBUG] = 0;
-
-    //this->maxConfig = {2,1,1};
 
     this->dirtySettings = false;
     this->dirtyMenu = false;
@@ -68,6 +63,12 @@ void SettingsMenu::update(){
     }
 
     if(held & KEY_A){
+
+        // Cursed ah solution
+        if(this->selected == DISPLAY_MODE && (g_GfxBackend->getDisplayMode() == GFX_3D)){
+            goto Draw;
+        }
+
         if(this->config[this->selected] == this->maxConfig[this->selected]){
             this->config[this->selected] = 0;
         }else{
@@ -91,11 +92,6 @@ void SettingsMenu::applySettings(){
     {
     case DISPLAY_MODE:
         if(g_GfxBackend->getSysModel() == CFG_MODEL_2DS){
-            this->config[DISPLAY_MODE] -= 1;
-            break;
-        }
-
-        if(g_GfxBackend->getDisplayMode() == GFX_3D){
             this->config[DISPLAY_MODE] -= 1;
             break;
         }
