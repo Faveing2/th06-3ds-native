@@ -10,6 +10,7 @@
 #include "GameErrorContext.hpp"
 #include "GameWindow.hpp"
 #include "SoundPlayer.hpp"
+#include "GfxCitro3d.hpp"
 #include "Stage.hpp"
 #include "Supervisor.hpp"
 #include "ZunResult.hpp"
@@ -65,6 +66,9 @@ restart:
         g_GameErrorContext.Flush();
         return 1;
     }
+
+    // Putting this here. Rn the GfxCitro3d driver initalizes the settings, this is dumb and it should be done here. Since settings has to edit g_GfxBackend which doesn't exit yet.
+    g_SettingsMenu->applySettings();
 
     g_SoundPlayer.InitializeDSound();
     Controller::GetJoystickCaps();

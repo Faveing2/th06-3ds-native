@@ -4,7 +4,11 @@
 #include <3ds.h>
 #include <stdio.h>
 
-#define MENUITEMS 5
+#define MENUITEMS 7
+
+//#define CONFIG_FILE "/th06/config.bin"
+
+constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
 enum state{
     STATE_INACTIVE,
@@ -15,8 +19,10 @@ enum options{
     DISPLAY_MODE,
     ASPECT_RATIO,
     RENDER_BOMB,
+    RENDER_FOG,
     FRAMESKIP,
     DEBUG,
+    SAVE_SETTINGS,
 };
 
 enum DISPLAY_MODE_OPTIONS{
@@ -37,14 +43,19 @@ struct SettingsMenu
 
     virtual void update();
     virtual void draw();
+    virtual void applySetting();
     virtual void applySettings();
     virtual bool getActive();
     virtual bool getRenderBomb();
+    virtual bool getRenderFog();
+    virtual bool loadConfig();
+    virtual bool saveConfig();
+    virtual void setDefaults();
 
     private:
         state internalState;
 
-        u8 maxConfig[MENUITEMS] = {2,1,1,1,1};
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,1};
         u8 config[MENUITEMS];
 
         u8 selected;
@@ -55,4 +66,5 @@ struct SettingsMenu
         bool dirtyMenu;
         bool isActive;
         bool renderBomb;
+        bool renderFog;
 };

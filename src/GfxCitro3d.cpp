@@ -1022,7 +1022,9 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 
 
     // fog LUT must be generated after the engine has set the projection matrix
-    this->setFogLut();
+    if(g_SettingsMenu->getRenderFog()){
+        this->setFogLut();
+    }
 
     if((this->vertexCount + count) >= MAX_VERTICES){
         // I'm gonna be amazed of this ever runs
