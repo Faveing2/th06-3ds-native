@@ -6,8 +6,6 @@
 
 #define MENUITEMS 7
 
-//#define CONFIG_FILE "/th06/config.bin"
-
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
 enum state{
