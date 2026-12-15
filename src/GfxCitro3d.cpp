@@ -11,12 +11,16 @@
 #include <vector>
 #include <algorithm>
 
+#include "SettingsMenu.hpp"
+
 // Compiled vertex shader
 #include "ff_shbin.h"
 
 // Amnmanage has a vertex buffer of 98304 so I'm copying that (I guess strickly there could be more than this since sometimes the backend draw calll is used, however in practice I never see the vertex buffer fill up)
 #define MAX_VERTICES 98304
 
+//static SettingsMenu* g_SettingsMenu;
+SettingsMenu* g_SettingsMenu = nullptr;
 static PrintConsole bottomScreen;
 
 #define POSITION_ATTRIBUTE_INDEX 0
@@ -55,7 +59,12 @@ GfxInterface *GfxCitro3d::Init(){
 
     C3D_Init(0x150000);
 
+    //C2D_Init(C2D_DEFAULT_MAX_OBJECTS);
+    //C2D_Prepare();  
+
     SDL_Log("GfxINIT");
+
+    g_SettingsMenu = new SettingsMenu();
 
     Result res = cfguInit();
     CFGU_GetSystemModel(&self->sysModel);
@@ -184,11 +193,7 @@ GfxInterface *GfxCitro3d::Init(){
 
     C3D_DirtyTexEnv(self->env);
 
-    if(g_Supervisor.cfg.windowed){
-        self->SetFullScreen(false);
-    }else{
-        self->SetFullScreen(true);
-    }
+    self->SetFullScreen(true);
 
     utils::DebugPrint2("GfxCitro3d Initialized");
 
@@ -484,6 +489,14 @@ void GfxCitro3d::SetDisplayMode(DisplayMode mode){
 
     this->displayMode = mode;
     this->dirtyFrameBuffer = true;
+}
+
+u8 GfxCitro3d::getSysModel(){
+    return this->sysModel;
+}
+
+DisplayMode GfxCitro3d::getDisplayMode(){
+    return this->displayMode;
 }
 
 void GfxCitro3d::SetupFrameBuffers(){
@@ -952,6 +965,7 @@ void GfxCitro3d::ReadPixels(i32 x, i32 y, i32 width, i32 height, const void *pix
 
 void GfxCitro3d::SwapBuffers(){
     // End the current frame
+    g_SettingsMenu->update();
     C3D_FrameEnd(0);
     this->first_draw = true;
 }
@@ -1006,8 +1020,11 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         this->first_draw = false;
     }
 
+
     // fog LUT must be generated after the engine has set the projection matrix
-    this->setFogLut();
+    if(g_SettingsMenu->getRenderFog()){
+        this->setFogLut();
+    }
 
     if((this->vertexCount + count) >= MAX_VERTICES){
         // I'm gonna be amazed of this ever runs

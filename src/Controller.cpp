@@ -9,6 +9,7 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 #include "GameWindow.hpp"
+#include "GfxCitro3d.hpp"
 
 #include <3ds.h>
 
@@ -365,6 +366,11 @@ const u8 *Controller::GetControllerState()
 
 u16 GetButtons_3DS()
 {
+
+    if(g_SettingsMenu->getActive()){
+        return 0;
+    }
+
     hidScanInput();
 
     u32 held = hidKeysHeld();
@@ -406,9 +412,9 @@ u16 GetButtons_3DS()
         //     g_GfxBackend->SetWideMode(true);
         //     //g_GfxBackend->SetupFrameBuffers();
         // }
-        g_GfxBackend->ToggleDisplayMode();
+        //g_GfxBackend->ToggleDisplayMode();
         //Awful awful awful debounce, but for now it'll do
-        svcSleepThread(1000000000);
+        //svcSleepThread(1000000000);
     }
 
     if (held & KEY_X)
