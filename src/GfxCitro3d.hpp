@@ -114,7 +114,7 @@ struct GfxCitro3d : GfxInterface
 
         Texture3ds *boundTexture3ds = nullptr;
 
-        int uLoc_projection, uLoc_modelView, uLoc_textureMatrix;
+        int uLoc_projection, uLoc_modelView, uLoc_textureMatrix, uLoc_isScreenSpace;
 
         DVLB_s* vertex_dvlb;
         shaderProgram_s program;
@@ -159,6 +159,7 @@ struct GfxCitro3d : GfxInterface
         C3D_Mtx projectionMatrix;
         C3D_Mtx projectionMatrixLeft;
         C3D_Mtx projectionMatrixRight;
+        bool useScreenSpace = false;
 
         f32 targetY = 0.0f;
         f32 targetX = 0.0f;
