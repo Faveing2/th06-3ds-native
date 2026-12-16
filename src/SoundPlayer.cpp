@@ -6,6 +6,8 @@
 #include "i18n.hpp"
 #include "utils.hpp"
 
+#include "GfxCitro3d.hpp"
+
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_timer.h>
 #include <array>
@@ -251,7 +253,7 @@ ZunResult SoundPlayer::PlayBGM(bool isLooping)
     opendspAudioOpen(&this->bgm, this->backgroundMusic.path, NULL);
 
     // So setting the mix volume wasn't working but this does, and it doesn't affect the sound effects huh
-    opendspAudioSetVolume(this->bgm, 0.5f);
+    opendspAudioSetVolume(this->bgm, g_SettingsMenu->getBGMVol());
 
     opendspAudioSetLoop(this->bgm, isLooping);
     opendspAudioSetLoopRange(this->bgm, this->backgroundMusic.loopStart, this->backgroundMusic.loopEnd);
@@ -270,7 +272,7 @@ bool SoundPlayer::RestartSound(i32 soundIdx, u8 normalize)
     const u32 channel = sound.dspChannel;
     ndspWaveBuf& wave = this->waveBuffers[channel];
 
-    const float gain = 0.5f;
+    const float gain = g_SettingsMenu->getSFXVol();
 
     // Fully reset the channel and its wave queue.
     ndspChnReset(channel);
@@ -306,7 +308,7 @@ bool SoundPlayer::PlayBufferAndMix(i32 bufIdx, u8 normalize)
         return true;
     }
 
-    const float gain = 0.5f;
+    const float gain = g_SettingsMenu->getSFXVol();
 
     for (u32 channel = SFX_CHANNEL_OFFSET; channel < SFX_CHANNEL_COUNT; ++channel) {
         ndspWaveBuf& wave = this->waveBuffers[channel];

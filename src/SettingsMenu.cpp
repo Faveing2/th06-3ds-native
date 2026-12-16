@@ -65,7 +65,7 @@ void SettingsMenu::update(){
         this->dirtyMenu = true;
     }
 
-    if(held & KEY_A){
+    if((held & KEY_A) || (held & KEY_RIGHT)){
 
         // Cursed ah solution
         if(this->selected == DISPLAY_MODE && (g_GfxBackend->getDisplayMode() == GFX_3D)){
@@ -77,6 +77,23 @@ void SettingsMenu::update(){
         }else{
             this->config[this->selected] += 1;
         }
+        this->dirtySettings = true;
+        this->dirtyMenu = true;
+    }
+
+    if((held & KEY_B) || (held & KEY_LEFT)){
+
+        // Cursed ah solution
+        if(this->selected == DISPLAY_MODE && (g_GfxBackend->getDisplayMode() == GFX_3D)){
+            goto Draw;
+        }
+
+        if(this->config[this->selected] == 0){
+            this->config[this->selected] = this->maxConfig[this->selected];
+        }else{
+            this->config[this->selected] -= 1;
+        }
+
         this->dirtySettings = true;
         this->dirtyMenu = true;
     }
@@ -216,6 +233,8 @@ void SettingsMenu::setDefaults(){
     this->config[RENDER_BOMB] = 1;
     this->config[RENDER_FOG] = 1;
     this->config[SAVE_SETTINGS] = 0;
+    this->config[BGM_VOL] = 50;
+    this->config[SFX_VOL] = 50;
 
     this->renderBomb = true;
     this->renderFog = true;
@@ -229,6 +248,18 @@ bool SettingsMenu::getRenderBomb(){
 
 bool SettingsMenu::getRenderFog(){
     return this->renderFog;
+}
+
+float SettingsMenu::getBGMVol(){
+    float vol;
+    vol = (float)this->config[BGM_VOL]/100.0f;
+    return vol;
+}
+
+float SettingsMenu::getSFXVol(){
+    float vol;
+    vol = (float)this->config[SFX_VOL]/100.0f;
+    return vol;
 }
 
 bool SettingsMenu::getActive(){
@@ -287,7 +318,15 @@ void SettingsMenu::draw(){
         selected == 5 ? ">" : " ",
         this->config[DEBUG] ? "ON" : "OFF");
 
-    printf("%s Save Settings\n", selected == 6 ? ">" : " ");
+    printf("%s BGM Volume: %i%%\n",
+        selected == 6 ? ">" : " ",
+        this->config[BGM_VOL]);
+
+    printf("%s SFX Volume: %i%%\n",
+        selected == 7 ? ">" : " ",
+        this->config[SFX_VOL]);
+
+    printf("%s Save Settings\n", selected == 8 ? ">" : " ");
 
     this->dirtyMenu = false;
 

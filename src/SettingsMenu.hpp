@@ -4,7 +4,7 @@
 #include <3ds.h>
 #include <stdio.h>
 
-#define MENUITEMS 7
+#define MENUITEMS 9
 
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
@@ -20,6 +20,8 @@ enum options{
     RENDER_FOG,
     FRAMESKIP,
     DEBUG,
+    BGM_VOL,
+    SFX_VOL,
     SAVE_SETTINGS,
 };
 
@@ -46,6 +48,8 @@ struct SettingsMenu
     virtual bool getActive();
     virtual bool getRenderBomb();
     virtual bool getRenderFog();
+    virtual float getBGMVol();
+    virtual float getSFXVol();
     virtual bool loadConfig();
     virtual bool saveConfig();
     virtual void setDefaults();
@@ -53,7 +57,7 @@ struct SettingsMenu
     private:
         state internalState;
 
-        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,1};
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,100,100,1};
         u8 config[MENUITEMS];
 
         u8 selected;
