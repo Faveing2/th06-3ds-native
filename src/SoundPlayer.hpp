@@ -136,8 +136,9 @@ struct SoundPlayer
     
     ndspWaveBuf waveBuffers[22];
 
-    float sfxVol;
-    float bgmVol;
+    // Settings these initial values just in case.
+    float sfxVol = 0.5f;
+    float bgmVol = 0.5f;
 
     bool isLooping;
 };
