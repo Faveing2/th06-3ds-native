@@ -120,6 +120,9 @@ struct SoundPlayer
     bool RestartSound(i32 soundIdx, u8 normalize);
     void UpdateFinishedSounds();
 
+    void setSfxVol(float vol);
+    void setBgmVol(float vol);
+
     // Why are there 128 of these if only 32 are used?
     SoundData soundBuffers[128];
     std::mutex soundBufMutex;
@@ -132,6 +135,9 @@ struct SoundPlayer
     opendspAudioStream *bgm = NULL;
     
     ndspWaveBuf waveBuffers[22];
+
+    float sfxVol;
+    float bgmVol;
 
     bool isLooping;
 };

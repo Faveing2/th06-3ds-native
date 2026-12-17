@@ -1,6 +1,7 @@
 #include "SettingsMenu.hpp"
 #include "GameWindow.hpp"
 #include "Supervisor.hpp"
+#include "SoundPlayer.hpp"
 #include <SDL2/SDL.h>
 
 #include <string>
@@ -150,6 +151,12 @@ void SettingsMenu::applySetting(){
             this->renderFog = true;
         }
         break;
+    case BGM_VOL:
+        g_SoundPlayer.setBgmVol((float)this->config[BGM_VOL]/100.0f);
+        break;
+    case SFX_VOL:
+        g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
+        break;
     case SAVE_SETTINGS:
         this->saveConfig();
         break;
@@ -190,6 +197,9 @@ void SettingsMenu::applySettings(){
     }else{
         this->renderFog = true;
     }
+
+    g_SoundPlayer.setBgmVol((float)this->config[BGM_VOL]/100.0f);
+    g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
 
     SDL_Log("Applied Settings");
 }
