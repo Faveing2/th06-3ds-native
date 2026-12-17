@@ -6,14 +6,15 @@
 
 This project is a port of [GensokyoClub's Th06 Decomplilation](https://github.com/GensokyoClub/th06) to the 3ds using the Citro3d graphics library.
 
-*Compatible with new3ds and old3ds models, however performance can struggle on the old3ds*
+*Compatible with new3ds(60fps), old3ds(30fps), old2ds(30fps) models*
 
 # Features
 
-- Switch between 5:3 and 4:3 aspect ratio using display mode in options.
+- Switch between 5:3 and 4:3 aspect ratio
 - Experimental stereoscopic 3d rendering support
-- 800px antialiased mode support (Use select to change modes)
+- 800px antialiased mode support
 - Smooth audio playback via [Opendsp](https://github.com/Cellenseres/OpenDSP)
+- Settings menu bound to select
 
 # Screenshots
 
@@ -85,7 +86,6 @@ make
 ```
 
 # Future Work
-- Settings menu to adjust various graphic options
 - Old3ds performance improvement
 - Allow 3ds buttons to be remapped
 - TH6NC soundtrack converter
