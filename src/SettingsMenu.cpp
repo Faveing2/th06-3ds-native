@@ -207,6 +207,8 @@ bool SettingsMenu::loadConfig(){
 
     SDL_Log("Loading setting file %s", CONFIG_FILE);
 
+    int settings_file_version;
+
     FILE* file = fopen(CONFIG_FILE, "rb");
 
     if (!file)
@@ -214,13 +216,25 @@ bool SettingsMenu::loadConfig(){
         return false;
     }
 
+    size_t read2 = fread(&settings_file_version, sizeof(int), 1, file);
+
+    SDL_Log("Loaded settings file version %i", settings_file_version);
+
+    if(settings_file_version != SETTINGS_VERSION){
+        SDL_Log("Different version, resetting to defaults");
+        return false;
+    }else{
+        this->settingsVersion = settings_file_version;
+    }
+
     size_t read = fread(config, sizeof(u8), MENUITEMS, file);
-    fclose(file);
 
     if (read != MENUITEMS)
     {
         return false;
     }
+
+    fclose(file);
 
     // Check and make sure all values are in the acceptable bounds
     for(int i = 0; i < MENUITEMS; i++){
@@ -241,12 +255,17 @@ bool SettingsMenu::saveConfig(){
     FILE* file = fopen(CONFIG_FILE, "wb");
 
     if (!file){
-        SDL_Log("Failed to save settings file %s", CONFIG_FILE)
+        SDL_Log("Failed to save settings file %s", CONFIG_FILE);
         return false;
     }
 
+    fwrite(&this->settingsVersion, sizeof(int), 1, file);
+
     size_t written = fwrite(config, sizeof(u8), MENUITEMS, file);
+
     fclose(file);
+
+
 
     this->saved = true;
     return true;
@@ -265,6 +284,8 @@ void SettingsMenu::setDefaults(){
 
     this->renderBomb = true;
     this->renderFog = true;
+
+    this->settingsVersion = SETTINGS_VERSION;
 
     g_Supervisor.cfg.frameskipConfig = 0;
 }
@@ -326,34 +347,34 @@ void SettingsMenu::draw(){
            displayModeText.c_str());
 
     printf("%s Aspect Ratio: %s\n",
-           selected == 1 ? ">" : " ",
+           selected == ASPECT_RATIO ? ">" : " ",
            this->config[ASPECT_RATIO] ? "4:3" : "5:3");
 
     printf("%s Render Bomb Effect: %s\n",
-        selected == 2 ? ">" : " ",
+        selected == RENDER_BOMB ? ">" : " ",
         this->config[RENDER_BOMB] ? "ON" : "OFF");
 
     printf("%s Render Fog Effect: %s\n",
-        selected == 3 ? ">" : " ",
+        selected == RENDER_FOG ? ">" : " ",
         this->config[RENDER_FOG] ? "ON" : "OFF");
 
     printf("%s FPS: %s\n",
-        selected == 4 ? ">" : " ",
+        selected == FRAMESKIP ? ">" : " ",
         this->config[FRAMESKIP] ? "30fps" : "60fps");
 
     printf("%s Debug: %s\n",
-        selected == 5 ? ">" : " ",
+        selected == DEBUG ? ">" : " ",
         this->config[DEBUG] ? "ON" : "OFF");
 
     printf("%s BGM Volume: %i%%\n",
-        selected == 6 ? ">" : " ",
+        selected == BGM_VOL ? ">" : " ",
         this->config[BGM_VOL]);
 
     printf("%s SFX Volume: %i%%\n",
-        selected == 7 ? ">" : " ",
+        selected == SFX_VOL ? ">" : " ",
         this->config[SFX_VOL]);
 
-    printf("%s %s", selected == 8 ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
+    printf("%s %s", selected == SAVE_SETTINGS ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 
     this->dirtyMenu = false;
 

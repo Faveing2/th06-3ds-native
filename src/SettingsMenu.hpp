@@ -6,6 +6,9 @@
 
 #define MENUITEMS 9
 
+// If the settings menu is changed in a way where the defaults must be loaded on the users 3ds, then increment this
+#define SETTINGS_VERSION 0
+
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
 enum state{
@@ -56,6 +59,8 @@ struct SettingsMenu
 
     private:
         state internalState;
+
+        int settingsVersion;
 
         u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,100,100,1};
         u8 config[MENUITEMS];
