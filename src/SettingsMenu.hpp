@@ -4,7 +4,10 @@
 #include <3ds.h>
 #include <stdio.h>
 
-#define MENUITEMS 7
+#define MENUITEMS 9
+
+// If the settings menu is changed in a way where the defaults must be loaded on the users 3ds, then increment this
+#define SETTINGS_VERSION 0
 
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
@@ -20,6 +23,8 @@ enum options{
     RENDER_FOG,
     FRAMESKIP,
     DEBUG,
+    BGM_VOL,
+    SFX_VOL,
     SAVE_SETTINGS,
 };
 
@@ -46,6 +51,8 @@ struct SettingsMenu
     virtual bool getActive();
     virtual bool getRenderBomb();
     virtual bool getRenderFog();
+    virtual float getBGMVol();
+    virtual float getSFXVol();
     virtual bool loadConfig();
     virtual bool saveConfig();
     virtual void setDefaults();
@@ -53,12 +60,16 @@ struct SettingsMenu
     private:
         state internalState;
 
-        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,1};
+        int settingsVersion;
+
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,100,100,1};
         u8 config[MENUITEMS];
 
         u8 selected;
 
         u32 prevHeld;
+
+        bool saved;
 
         bool dirtySettings;
         bool dirtyMenu;
