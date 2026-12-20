@@ -64,6 +64,8 @@ struct SettingsMenu
 
         u32 prevHeld;
 
+        bool saved;
+
         bool dirtySettings;
         bool dirtyMenu;
         bool isActive;

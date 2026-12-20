@@ -14,15 +14,15 @@ SettingsMenu::SettingsMenu(){
     this->selected = DISPLAY_MODE;
 
     if(!this->loadConfig()){
+        SDL_Log("Settings file not loaded, using defaults");
         this->setDefaults();
     }else{
-        SDL_Log("Loaded Settings file %s", CONFIG_FILE);
+        SDL_Log("Settings file loaded");
     }
 
     this->dirtySettings = false;
     this->dirtyMenu = false;
     this->isActive = false;
-
 }
 
 void SettingsMenu::update(){
@@ -109,6 +109,9 @@ Draw:
 }
 
 void SettingsMenu::applySetting(){
+
+    this->saved = false;
+
     switch (this->selected)
     {
     case DISPLAY_MODE:
@@ -167,8 +170,6 @@ void SettingsMenu::applySetting(){
 
 void SettingsMenu::applySettings(){
 
-    SDL_Log("Applying Settings");
-
     if(g_GfxBackend){
         g_GfxBackend->SetDisplayMode((DisplayMode)this->config[DISPLAY_MODE]);
         g_GfxBackend->SetFullScreen(!this->config[ASPECT_RATIO]);
@@ -200,11 +201,11 @@ void SettingsMenu::applySettings(){
 
     g_SoundPlayer.setBgmVol((float)this->config[BGM_VOL]/100.0f);
     g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
-
-    SDL_Log("Applied Settings");
 }
 
 bool SettingsMenu::loadConfig(){
+
+    SDL_Log("Loading setting file %s", CONFIG_FILE);
 
     FILE* file = fopen(CONFIG_FILE, "rb");
 
@@ -221,17 +222,33 @@ bool SettingsMenu::loadConfig(){
         return false;
     }
 
+    // Check and make sure all values are in the acceptable bounds
+    for(int i = 0; i < MENUITEMS; i++){
+        if(this->config[i] > this->maxConfig[i]){
+            return false;
+        }
+        if(this->config[i] < 0 ){
+            return false;
+        }
+    }
+
     return true;
 }
 
 bool SettingsMenu::saveConfig(){
+    SDL_Log("Saved settings file %s", CONFIG_FILE);
+
     FILE* file = fopen(CONFIG_FILE, "wb");
 
-    if (!file)
+    if (!file){
+        SDL_Log("Failed to save settings file %s", CONFIG_FILE)
         return false;
+    }
 
     size_t written = fwrite(config, sizeof(u8), MENUITEMS, file);
     fclose(file);
+
+    this->saved = true;
     return true;
 }
 
@@ -336,7 +353,7 @@ void SettingsMenu::draw(){
         selected == 7 ? ">" : " ",
         this->config[SFX_VOL]);
 
-    printf("%s Save Settings\n", selected == 8 ? ">" : " ");
+    printf("%s %s", selected == 8 ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 
     this->dirtyMenu = false;
 
