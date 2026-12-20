@@ -175,8 +175,6 @@ GfxInterface *GfxCitro3d::Init(){
         false
     );
 
-    C3D_FogGasMode(GPU_FOG,GPU_PLAIN_DENSITY,false);
-
     // Define the fixed sized vertex buffer
     self->vertexBuffer = static_cast<Vertex3DS*>(linearAlloc(MAX_VERTICES * sizeof(Vertex3DS)));
 
@@ -1028,6 +1026,7 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
 
     // fog LUT must be generated after the engine has set the projection matrix
     if(g_SettingsMenu->getRenderFog()){
+        C3D_FogGasMode(GPU_FOG,GPU_PLAIN_DENSITY,false);
         this->setFogLut();
     }
 
