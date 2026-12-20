@@ -1,6 +1,7 @@
 #include "SettingsMenu.hpp"
 #include "GameWindow.hpp"
 #include "Supervisor.hpp"
+#include "SoundPlayer.hpp"
 #include <SDL2/SDL.h>
 
 #include <string>
@@ -13,15 +14,15 @@ SettingsMenu::SettingsMenu(){
     this->selected = DISPLAY_MODE;
 
     if(!this->loadConfig()){
+        SDL_Log("Settings file not loaded, using defaults");
         this->setDefaults();
     }else{
-        SDL_Log("Loaded Settings file %s", CONFIG_FILE);
+        SDL_Log("Settings file loaded");
     }
 
     this->dirtySettings = false;
     this->dirtyMenu = false;
     this->isActive = false;
-
 }
 
 void SettingsMenu::update(){
@@ -65,7 +66,7 @@ void SettingsMenu::update(){
         this->dirtyMenu = true;
     }
 
-    if(held & KEY_A){
+    if((held & KEY_A) || (held & KEY_RIGHT)){
 
         // Cursed ah solution
         if(this->selected == DISPLAY_MODE && (g_GfxBackend->getDisplayMode() == GFX_3D)){
@@ -81,6 +82,23 @@ void SettingsMenu::update(){
         this->dirtyMenu = true;
     }
 
+    if((held & KEY_B) || (held & KEY_LEFT)){
+
+        // Cursed ah solution
+        if(this->selected == DISPLAY_MODE && (g_GfxBackend->getDisplayMode() == GFX_3D)){
+            goto Draw;
+        }
+
+        if(this->config[this->selected] == 0){
+            this->config[this->selected] = this->maxConfig[this->selected];
+        }else{
+            this->config[this->selected] -= 1;
+        }
+
+        this->dirtySettings = true;
+        this->dirtyMenu = true;
+    }
+
 Draw:
     this->prevHeld = held;
     if(this->dirtySettings){
@@ -91,6 +109,9 @@ Draw:
 }
 
 void SettingsMenu::applySetting(){
+
+    this->saved = false;
+
     switch (this->selected)
     {
     case DISPLAY_MODE:
@@ -133,6 +154,12 @@ void SettingsMenu::applySetting(){
             this->renderFog = true;
         }
         break;
+    case BGM_VOL:
+        g_SoundPlayer.setBgmVol((float)this->config[BGM_VOL]/100.0f);
+        break;
+    case SFX_VOL:
+        g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
+        break;
     case SAVE_SETTINGS:
         this->saveConfig();
         break;
@@ -142,8 +169,6 @@ void SettingsMenu::applySetting(){
 }
 
 void SettingsMenu::applySettings(){
-
-    SDL_Log("Applying Settings");
 
     if(g_GfxBackend){
         g_GfxBackend->SetDisplayMode((DisplayMode)this->config[DISPLAY_MODE]);
@@ -174,10 +199,15 @@ void SettingsMenu::applySettings(){
         this->renderFog = true;
     }
 
-    SDL_Log("Applied Settings");
+    g_SoundPlayer.setBgmVol((float)this->config[BGM_VOL]/100.0f);
+    g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
 }
 
 bool SettingsMenu::loadConfig(){
+
+    SDL_Log("Loading setting file %s", CONFIG_FILE);
+
+    int settings_file_version;
 
     FILE* file = fopen(CONFIG_FILE, "rb");
 
@@ -186,25 +216,58 @@ bool SettingsMenu::loadConfig(){
         return false;
     }
 
+    size_t read2 = fread(&settings_file_version, sizeof(int), 1, file);
+
+    SDL_Log("Loaded settings file version %i", settings_file_version);
+
+    if(settings_file_version != SETTINGS_VERSION){
+        SDL_Log("Different version, resetting to defaults");
+        return false;
+    }else{
+        this->settingsVersion = settings_file_version;
+    }
+
     size_t read = fread(config, sizeof(u8), MENUITEMS, file);
-    fclose(file);
 
     if (read != MENUITEMS)
     {
         return false;
     }
 
+    fclose(file);
+
+    // Check and make sure all values are in the acceptable bounds
+    for(int i = 0; i < MENUITEMS; i++){
+        if(this->config[i] > this->maxConfig[i]){
+            return false;
+        }
+        if(this->config[i] < 0 ){
+            return false;
+        }
+    }
+
     return true;
 }
 
 bool SettingsMenu::saveConfig(){
+    SDL_Log("Saved settings file %s", CONFIG_FILE);
+
     FILE* file = fopen(CONFIG_FILE, "wb");
 
-    if (!file)
+    if (!file){
+        SDL_Log("Failed to save settings file %s", CONFIG_FILE);
         return false;
+    }
+
+    fwrite(&this->settingsVersion, sizeof(int), 1, file);
 
     size_t written = fwrite(config, sizeof(u8), MENUITEMS, file);
+
     fclose(file);
+
+
+
+    this->saved = true;
     return true;
 }
 
@@ -216,9 +279,13 @@ void SettingsMenu::setDefaults(){
     this->config[RENDER_BOMB] = 1;
     this->config[RENDER_FOG] = 1;
     this->config[SAVE_SETTINGS] = 0;
+    this->config[BGM_VOL] = 50;
+    this->config[SFX_VOL] = 50;
 
     this->renderBomb = true;
     this->renderFog = true;
+
+    this->settingsVersion = SETTINGS_VERSION;
 
     g_Supervisor.cfg.frameskipConfig = 0;
 }
@@ -229,6 +296,18 @@ bool SettingsMenu::getRenderBomb(){
 
 bool SettingsMenu::getRenderFog(){
     return this->renderFog;
+}
+
+float SettingsMenu::getBGMVol(){
+    float vol;
+    vol = (float)this->config[BGM_VOL]/100.0f;
+    return vol;
+}
+
+float SettingsMenu::getSFXVol(){
+    float vol;
+    vol = (float)this->config[SFX_VOL]/100.0f;
+    return vol;
 }
 
 bool SettingsMenu::getActive(){
@@ -268,26 +347,34 @@ void SettingsMenu::draw(){
            displayModeText.c_str());
 
     printf("%s Aspect Ratio: %s\n",
-           selected == 1 ? ">" : " ",
+           selected == ASPECT_RATIO ? ">" : " ",
            this->config[ASPECT_RATIO] ? "4:3" : "5:3");
 
     printf("%s Render Bomb Effect: %s\n",
-        selected == 2 ? ">" : " ",
+        selected == RENDER_BOMB ? ">" : " ",
         this->config[RENDER_BOMB] ? "ON" : "OFF");
 
     printf("%s Render Fog Effect: %s\n",
-        selected == 3 ? ">" : " ",
+        selected == RENDER_FOG ? ">" : " ",
         this->config[RENDER_FOG] ? "ON" : "OFF");
 
     printf("%s FPS: %s\n",
-        selected == 4 ? ">" : " ",
+        selected == FRAMESKIP ? ">" : " ",
         this->config[FRAMESKIP] ? "30fps" : "60fps");
 
     printf("%s Debug: %s\n",
-        selected == 5 ? ">" : " ",
+        selected == DEBUG ? ">" : " ",
         this->config[DEBUG] ? "ON" : "OFF");
 
-    printf("%s Save Settings\n", selected == 6 ? ">" : " ");
+    printf("%s BGM Volume: %i%%\n",
+        selected == BGM_VOL ? ">" : " ",
+        this->config[BGM_VOL]);
+
+    printf("%s SFX Volume: %i%%\n",
+        selected == SFX_VOL ? ">" : " ",
+        this->config[SFX_VOL]);
+
+    printf("%s %s", selected == SAVE_SETTINGS ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 
     this->dirtyMenu = false;
 
