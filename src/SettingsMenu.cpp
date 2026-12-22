@@ -281,44 +281,29 @@ bool SettingsMenu::saveConfig(){
 
 void SettingsMenu::setDefaults(){
     if((this->sysModel == CFG_MODEL_N3DS) || (this->sysModel == CFG_MODEL_N3DSXL) || (this->sysModel == CFG_MODEL_N2DSXL)){
-        this->config[DISPLAY_MODE] = GFX_WIDE_AA;
-        this->config[ASPECT_RATIO] = FULLSCREEN;
-        this->config[FRAMESKIP] = 0;
-        this->config[DEBUG] = 0;
-        this->config[RENDER_BOMB] = 1;
-        this->config[RENDER_FOG] = 1;
-        this->config[SAVE_SETTINGS] = 0;
-        this->config[BGM_VOL] = 50;
-        this->config[SFX_VOL] = 50;
-        this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
-        this->config[MIPMAP_FILTERING] = TEXTURE_LINEAR;
-
-        this->renderBomb = true;
-        this->renderFog = true;
-
-        this->settingsVersion = SETTINGS_VERSION;
-
-        g_Supervisor.cfg.frameskipConfig = 0;    
+        this->config[DISPLAY_MODE] = GFX_WIDE_AA;   
     }else{
         this->config[DISPLAY_MODE] = GFX_NORMAL;
-        this->config[ASPECT_RATIO] = FULLSCREEN;
-        this->config[FRAMESKIP] = 0;
-        this->config[DEBUG] = 0;
-        this->config[RENDER_BOMB] = 1;
-        this->config[RENDER_FOG] = 1;
-        this->config[SAVE_SETTINGS] = 0;
-        this->config[BGM_VOL] = 50;
-        this->config[SFX_VOL] = 50;
-        this->config[TEXTURE_FILTERING] = TEXTURE_NEAREST;
-        this->config[MIPMAP_FILTERING] = TEXTURE_NEAREST;
-
-        this->renderBomb = true;
-        this->renderFog = true;
-
-        this->settingsVersion = SETTINGS_VERSION;
-
-        g_Supervisor.cfg.frameskipConfig = 0;
     }
+
+    this->config[ASPECT_RATIO] = FULLSCREEN;
+    this->config[FRAMESKIP] = 0;
+    this->config[DEBUG] = 0;
+    this->config[RENDER_BOMB] = 1;
+    this->config[RENDER_FOG] = 1;
+    this->config[SAVE_SETTINGS] = 0;
+    this->config[DEFAULTS] = 0;
+    this->config[BGM_VOL] = 50;
+    this->config[SFX_VOL] = 50;
+    this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
+    this->config[MIPMAP_FILTERING] = TEXTURE_LINEAR;
+
+    this->renderBomb = true;
+    this->renderFog = true;
+
+    this->settingsVersion = SETTINGS_VERSION;
+
+    g_Supervisor.cfg.frameskipConfig = 0;
 }
 
 bool SettingsMenu::getRenderBomb(){
