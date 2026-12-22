@@ -20,6 +20,10 @@ SettingsMenu::SettingsMenu(){
         SDL_Log("Settings file loaded");
     }
 
+    Result res = cfguInit();
+    CFGU_GetSystemModel(&this->sysModel);
+    cfguExit();
+
     this->dirtySettings = false;
     this->dirtyMenu = false;
     this->isActive = false;
@@ -115,7 +119,7 @@ void SettingsMenu::applySetting(){
     switch (this->selected)
     {
     case DISPLAY_MODE:
-        if(g_GfxBackend->getSysModel() == CFG_MODEL_2DS){
+        if(this->sysModel == CFG_MODEL_2DS){
             this->config[DISPLAY_MODE] -= 1;
             break;
         }
@@ -159,6 +163,10 @@ void SettingsMenu::applySetting(){
         break;
     case SFX_VOL:
         g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
+        break;
+    case DEFAULTS:
+        this->setDefaults();
+        this->applySettings();
         break;
     case SAVE_SETTINGS:
         this->saveConfig();
@@ -272,24 +280,45 @@ bool SettingsMenu::saveConfig(){
 }
 
 void SettingsMenu::setDefaults(){
-    this->config[DISPLAY_MODE] = GFX_NORMAL;
-    this->config[ASPECT_RATIO] = FULLSCREEN;
-    this->config[FRAMESKIP] = 0;
-    this->config[DEBUG] = 0;
-    this->config[RENDER_BOMB] = 1;
-    this->config[RENDER_FOG] = 1;
-    this->config[SAVE_SETTINGS] = 0;
-    this->config[BGM_VOL] = 50;
-    this->config[SFX_VOL] = 50;
-    this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
-    this->config[MIPMAP_FILTERING] = TEXTURE_LINEAR;
+    if((this->sysModel == CFG_MODEL_N3DS) || (this->sysModel == CFG_MODEL_N3DSXL) || (this->sysModel == CFG_MODEL_N2DSXL)){
+        this->config[DISPLAY_MODE] = GFX_WIDE_AA;
+        this->config[ASPECT_RATIO] = FULLSCREEN;
+        this->config[FRAMESKIP] = 0;
+        this->config[DEBUG] = 0;
+        this->config[RENDER_BOMB] = 1;
+        this->config[RENDER_FOG] = 1;
+        this->config[SAVE_SETTINGS] = 0;
+        this->config[BGM_VOL] = 50;
+        this->config[SFX_VOL] = 50;
+        this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
+        this->config[MIPMAP_FILTERING] = TEXTURE_LINEAR;
 
-    this->renderBomb = true;
-    this->renderFog = true;
+        this->renderBomb = true;
+        this->renderFog = true;
 
-    this->settingsVersion = SETTINGS_VERSION;
+        this->settingsVersion = SETTINGS_VERSION;
 
-    g_Supervisor.cfg.frameskipConfig = 0;
+        g_Supervisor.cfg.frameskipConfig = 0;    
+    }else{
+        this->config[DISPLAY_MODE] = GFX_NORMAL;
+        this->config[ASPECT_RATIO] = FULLSCREEN;
+        this->config[FRAMESKIP] = 0;
+        this->config[DEBUG] = 0;
+        this->config[RENDER_BOMB] = 1;
+        this->config[RENDER_FOG] = 1;
+        this->config[SAVE_SETTINGS] = 0;
+        this->config[BGM_VOL] = 50;
+        this->config[SFX_VOL] = 50;
+        this->config[TEXTURE_FILTERING] = TEXTURE_NEAREST;
+        this->config[MIPMAP_FILTERING] = TEXTURE_NEAREST;
+
+        this->renderBomb = true;
+        this->renderFog = true;
+
+        this->settingsVersion = SETTINGS_VERSION;
+
+        g_Supervisor.cfg.frameskipConfig = 0;
+    }
 }
 
 bool SettingsMenu::getRenderBomb(){
@@ -400,6 +429,8 @@ void SettingsMenu::draw(){
         this->config[DEBUG] ? "ON" : "OFF");
 
     printf("\n");
+
+    printf("%s Restore Defaults\n", selected == DEFAULTS ? ">" : " ");
 
     printf("%s %s", selected == SAVE_SETTINGS ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 
