@@ -1717,11 +1717,11 @@ u32 MainMenu::OnUpdateOptionsMenu()
             case CURSOR_OPTIONS_POS_COLORMODE:
 
                 g_SoundPlayer.PlaySoundByIdx(SOUND_MOVE_MENU);
-                if (g_Supervisor.cfg.colorMode16bit <= 0)
-                {
-                    g_Supervisor.cfg.colorMode16bit = 2;
-                }
-                g_Supervisor.cfg.colorMode16bit -= 1;
+                // if (g_Supervisor.cfg.colorMode16bit <= 0)
+                // {
+                //     g_Supervisor.cfg.colorMode16bit = 2;
+                // }
+                // g_Supervisor.cfg.colorMode16bit -= 1;
                 break;
 
             case CURSOR_OPTIONS_POS_MUSICMODE:
@@ -1790,11 +1790,11 @@ u32 MainMenu::OnUpdateOptionsMenu()
             case CURSOR_OPTIONS_POS_COLORMODE:
 
                 g_SoundPlayer.PlaySoundByIdx(SOUND_MOVE_MENU);
-                g_Supervisor.cfg.colorMode16bit += 1;
-                if (g_Supervisor.cfg.colorMode16bit >= 2)
-                {
-                    g_Supervisor.cfg.colorMode16bit = 0;
-                }
+                // g_Supervisor.cfg.colorMode16bit += 1;
+                // if (g_Supervisor.cfg.colorMode16bit >= 2)
+                // {
+                //     g_Supervisor.cfg.colorMode16bit = 0;
+                // }
                 break;
             case CURSOR_OPTIONS_POS_MUSICMODE:
 

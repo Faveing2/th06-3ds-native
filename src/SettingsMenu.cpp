@@ -20,6 +20,10 @@ SettingsMenu::SettingsMenu(){
         SDL_Log("Settings file loaded");
     }
 
+    Result res = cfguInit();
+    CFGU_GetSystemModel(&this->sysModel);
+    cfguExit();
+
     this->dirtySettings = false;
     this->dirtyMenu = false;
     this->isActive = false;
@@ -115,7 +119,7 @@ void SettingsMenu::applySetting(){
     switch (this->selected)
     {
     case DISPLAY_MODE:
-        if(g_GfxBackend->getSysModel() == CFG_MODEL_2DS){
+        if(this->sysModel == CFG_MODEL_2DS){
             this->config[DISPLAY_MODE] -= 1;
             break;
         }
@@ -159,6 +163,10 @@ void SettingsMenu::applySetting(){
         break;
     case SFX_VOL:
         g_SoundPlayer.setSfxVol((float)this->config[SFX_VOL]/100.0f);
+        break;
+    case DEFAULTS:
+        this->setDefaults();
+        this->applySettings();
         break;
     case SAVE_SETTINGS:
         this->saveConfig();
@@ -272,13 +280,19 @@ bool SettingsMenu::saveConfig(){
 }
 
 void SettingsMenu::setDefaults(){
-    this->config[DISPLAY_MODE] = GFX_NORMAL;
+    if((this->sysModel == CFG_MODEL_N3DS) || (this->sysModel == CFG_MODEL_N3DSXL) || (this->sysModel == CFG_MODEL_N2DSXL)){
+        this->config[DISPLAY_MODE] = GFX_WIDE_AA;   
+    }else{
+        this->config[DISPLAY_MODE] = GFX_NORMAL;
+    }
+
     this->config[ASPECT_RATIO] = FULLSCREEN;
     this->config[FRAMESKIP] = 0;
     this->config[DEBUG] = 0;
     this->config[RENDER_BOMB] = 1;
     this->config[RENDER_FOG] = 1;
     this->config[SAVE_SETTINGS] = 0;
+    this->config[DEFAULTS] = 0;
     this->config[BGM_VOL] = 50;
     this->config[SFX_VOL] = 50;
     this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
@@ -375,6 +389,14 @@ void SettingsMenu::draw(){
         selected == RENDER_FOG ? ">" : " ",
         this->config[RENDER_FOG] ? "ON" : "OFF");
 
+    printf("%s Texture (Requires restart): %s\n",
+        selected == TEXTURE_FILTERING ? ">" : " ",
+        this->config[TEXTURE_FILTERING] ? "Linear" : "Nearest");
+
+    printf("%s MipMap (Requires restart): %s\n",
+        selected == MIPMAP_FILTERING ? ">" : " ",
+        this->config[MIPMAP_FILTERING] ? "Linear" : "Nearest");
+
     printf("Sound\n");
 
     printf("%s BGM Volume: %i%%\n",
@@ -387,19 +409,13 @@ void SettingsMenu::draw(){
 
     printf("Developer\n");
 
-    printf("%s Texture (Requires restart): %s\n",
-        selected == TEXTURE_FILTERING ? ">" : " ",
-        this->config[TEXTURE_FILTERING] ? "Linear" : "Nearest");
-
-    printf("%s MipMap (Requires restart): %s\n",
-        selected == MIPMAP_FILTERING ? ">" : " ",
-        this->config[MIPMAP_FILTERING] ? "Linear" : "Nearest");
-
     printf("%s Debug: %s\n",
         selected == DEBUG ? ">" : " ",
         this->config[DEBUG] ? "ON" : "OFF");
 
     printf("\n");
+
+    printf("%s Restore Defaults\n", selected == DEFAULTS ? ">" : " ");
 
     printf("%s %s", selected == SAVE_SETTINGS ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 
