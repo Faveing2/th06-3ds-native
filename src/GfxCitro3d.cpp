@@ -88,7 +88,7 @@ GfxInterface *GfxCitro3d::Init(){
     // Get location of uniforms
     self->uLoc_projection = shaderInstanceGetUniformLocation(self->program.vertexShader, "projection");
     self->uLoc_modelView = shaderInstanceGetUniformLocation(self->program.vertexShader, "modelView");
-    self->uLoc_textureMatrix = shaderInstanceGetUniformLocation(self->program.vertexShader, "textureMatrix");
+    self->uLoc_isScreenSpace = shaderInstanceGetUniformLocation(self->program.vertexShader, "isScreenSpace");
 
     Mtx_Identity(&self->projectionMatrix);
     Mtx_Identity(&self->textureMatrixMatrix);
@@ -174,8 +174,6 @@ GfxInterface *GfxCitro3d::Init(){
         -M_PI / 2.0f,
         false
     );
-
-    C3D_FogGasMode(GPU_FOG,GPU_PLAIN_DENSITY,false);
 
     // Define the fixed sized vertex buffer
     self->vertexBuffer = static_cast<Vertex3DS*>(linearAlloc(MAX_VERTICES * sizeof(Vertex3DS)));
@@ -394,13 +392,6 @@ void GfxCitro3d::SetTransformMatrix(TransformMatrix type, const ZunMatrix &matri
         );
         break;
     case MATRIX_TEXTURE:
-        for (int i = 0; i < 4; i++)
-        {
-            this->textureMatrixMatrix.r[i].x = matrix.m[0][i];
-            this->textureMatrixMatrix.r[i].y = matrix.m[1][i];
-            this->textureMatrixMatrix.r[i].z = matrix.m[2][i];
-            this->textureMatrixMatrix.r[i].w = matrix.m[3][i];
-        }
         break;
     case MATRIX_PROJECTION_LEFT:
         for (int i = 0; i < 4; i++)
@@ -1020,9 +1011,22 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         this->first_draw = false;
     }
 
+    switch (this->vertexStride)
+    {
+    case 28:
+        this->useScreenSpace = true;
+        break;
+    case 24:
+        this->useScreenSpace = false;
+        break;
+    case 20:
+        this->useScreenSpace = true;
+        break;
+    }
 
     // fog LUT must be generated after the engine has set the projection matrix
     if(g_SettingsMenu->getRenderFog()){
+        C3D_FogGasMode(GPU_FOG,GPU_PLAIN_DENSITY,false);
         this->setFogLut();
     }
 
@@ -1069,7 +1073,7 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         C3D_SetViewport(this->targetX,this->targetY,this->screenH,this->screenW);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_projection,&this->projectionMatrixLeft);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_modelView,&this->modelViewMatrix);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_textureMatrix,&this->textureMatrixMatrix);
+        C3D_BoolUnifSet(GPU_VERTEX_SHADER,this->uLoc_isScreenSpace,this->useScreenSpace);
         C3D_DrawArrays(C3DPrim, firstVertex, count); 
 
         // Now the right frame buffer
@@ -1082,7 +1086,7 @@ void GfxCitro3d::Draw(PrimitiveType type, i32 start, i32 count)
         C3D_SetViewport(this->targetX,this->targetY,this->screenH,this->screenW);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_projection,&this->projectionMatrix);
         C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_modelView,&this->modelViewMatrix);
-        C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER,this->uLoc_textureMatrix,&this->textureMatrixMatrix);
+        C3D_BoolUnifSet(GPU_VERTEX_SHADER,this->uLoc_isScreenSpace,this->useScreenSpace);
         C3D_DrawArrays(C3DPrim, firstVertex, count); 
     }
 }

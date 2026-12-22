@@ -14,8 +14,8 @@
 
 #define PIXEL_OFFSET 22.0f
 
-#define PI_F 3.14159265
-#define PI2_F PI_F * 2
+#define PI_F 3.14159265f
+#define PI2_F PI_F * 2.0f
 #define PISQR PI_F*PI_F
 #define PI_2_F   1.57079632f
 #define PI_4_F    0.78539816f
@@ -34,6 +34,8 @@ f32 FastAtan2(f32 y, f32 x)
     return copysignf(angle, y);
 }
 
+f32 sinTable[LUT_SIZE];
+
 void InitTrigTable()
 {
     for (int i = 0; i < LUT_SIZE; ++i) {
@@ -41,32 +43,6 @@ void InitTrigTable()
 
         sinTable[i] = std::sin(angle);
     }
-}
-
-f32 FastSin_LUT(f32 angle)
-{
-    f32 scaled = (angle) * (LUT_FACTOR);
-    return sinTable[(int)scaled & LUT_MASK];
-}
-
-f32 FastCos_LUT(f32 angle){
-    f32 scaled = (angle) * (LUT_FACTOR);
-    return sinTable[((int)scaled + QUARTER_CIRCLE) & LUT_MASK];
-}
-
-f32 FastSin_Poly(f32 angle){
-    angle -= PI2_F * std::floor((angle + PI_F) * INV_TWO_PI);
-
-    constexpr f32 B = 4.0f / PI_F;
-    constexpr f32 C = -4.0f / (PISQR);
-    constexpr f32 P = 0.225f; // Extra precision weight
-
-    f32 y = B * angle + C * angle * std::fabs(angle);
-    return P * (y * std::fabs(y) - y) + y;
-}
-
-f32 FastCos_Poly(f32 angle){
-    return FastSin_Poly(angle + (PI_F * 0.5f));
 }
 
 void ZunViewport::Set() const

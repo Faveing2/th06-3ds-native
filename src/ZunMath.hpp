@@ -89,19 +89,48 @@ inline u16 RotateLeft16(u16 n, u8 s)
 
 #endif
 
-#define LUT_SIZE 1024
-#define LUT_MASK (LUT_SIZE - 1)
-#define QUARTER_CIRCLE (LUT_SIZE / 4)
-#define LUT_FACTOR LUT_SIZE/ZUN_2PI
-static f32 sinTable[LUT_SIZE];
+constexpr u32 LUT_SIZE = 1024;
+constexpr u32 LUT_MASK = LUT_SIZE - 1;
+constexpr f32 PI_F = 3.14159265f;
+constexpr f32 PI2_F = PI_F * 2.0f;
+constexpr f32 PISQR = PI_F * PI_F;
+constexpr f32 PI_4_F = 0.78539816f;
+constexpr f32 INV_TWO_PI = 0.15915494f;
+constexpr f32 LUT_FACTOR = (f32)LUT_SIZE / PI2_F;
+constexpr u32 QUARTER_CIRCLE = LUT_SIZE / 4;
+
+extern f32 sinTable[LUT_SIZE];
+
+static inline f32 FastSin_LUT(f32 angle)
+{
+    const i32 index = (i32)(angle * LUT_FACTOR);
+    return sinTable[(u32)index & LUT_MASK];
+}
+
+static inline f32 FastCos_LUT(f32 angle)
+{
+    const i32 index = (i32)(angle * LUT_FACTOR);
+    return sinTable[((u32)index + QUARTER_CIRCLE) & LUT_MASK];
+}
 
 void InitTrigTable();
 
 f32 FastAtan2(f32 x, f32 y);
-f32 FastSin_LUT(f32 x);
-f32 FastCos_LUT(f32 x);
-f32 FastSin_Poly(f32 x);
-f32 FastCos_Poly(f32 x);
+
+static inline f32 FastSin_Poly(f32 angle){
+    angle -= PI2_F * std::floor((angle + PI_F) * INV_TWO_PI);
+
+    constexpr f32 B = 4.0f / PI_F;
+    constexpr f32 C = -4.0f / (PISQR);
+    constexpr f32 P = 0.225f; // Extra precision weight
+
+    f32 y = B * angle + C * angle * std::fabs(angle);
+    return P * (y * std::fabs(y) - y) + y;
+}
+
+static inline f32 FastCos_Poly(f32 angle){
+    return FastSin_Poly(angle + (PI_F * 0.5f));
+}
 
 // EoSD makes extensive use of the float versions of math functions made standard in C99
 //   These were mostly added to C++ with C++17, but GNU bikeshedded so hard, they didn't add
@@ -130,7 +159,7 @@ f32 FastCos_Poly(f32 x);
 #define ZUN_FABSF(n) (std::fabs((f32)(n)))
 #define ZUN_FMODF(x, y) (std::fmod((f32)(x), (f32)(y)))
 #define ZUN_POWF(x, y) (std::pow((f32)(x), (f32)(y)))
-#define ZUN_RINTF(n) (std::rintf((f32)(x)))
+#define ZUN_RINTF(n) (std::rintf((f32)(n)))
 
 // sizeof checks kept in because technically, the standard does allow compilers to add more padding than is required
 
@@ -181,7 +210,7 @@ struct ZunVec2
 
     f32 VectorLength() const
     {
-        return std::sqrt((f64)(this->x * this->x + this->y * this->y));
+        return std::sqrt((this->x * this->x + this->y * this->y));
     }
 
     f64 VectorLengthF64() const
