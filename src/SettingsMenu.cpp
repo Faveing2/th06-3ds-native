@@ -375,6 +375,14 @@ void SettingsMenu::draw(){
         selected == RENDER_FOG ? ">" : " ",
         this->config[RENDER_FOG] ? "ON" : "OFF");
 
+    printf("%s Texture (Requires restart): %s\n",
+        selected == TEXTURE_FILTERING ? ">" : " ",
+        this->config[TEXTURE_FILTERING] ? "Linear" : "Nearest");
+
+    printf("%s MipMap (Requires restart): %s\n",
+        selected == MIPMAP_FILTERING ? ">" : " ",
+        this->config[MIPMAP_FILTERING] ? "Linear" : "Nearest");
+
     printf("Sound\n");
 
     printf("%s BGM Volume: %i%%\n",
@@ -386,14 +394,6 @@ void SettingsMenu::draw(){
         this->config[SFX_VOL]);
 
     printf("Developer\n");
-
-    printf("%s Texture (Requires restart): %s\n",
-        selected == TEXTURE_FILTERING ? ">" : " ",
-        this->config[TEXTURE_FILTERING] ? "Linear" : "Nearest");
-
-    printf("%s MipMap (Requires restart): %s\n",
-        selected == MIPMAP_FILTERING ? ">" : " ",
-        this->config[MIPMAP_FILTERING] ? "Linear" : "Nearest");
 
     printf("%s Debug: %s\n",
         selected == DEBUG ? ">" : " ",

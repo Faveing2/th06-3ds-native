@@ -7,7 +7,7 @@
 #define MENUITEMS 11
 
 // If the settings menu is changed in a way where the defaults must be loaded on the users 3ds, then increment this
-#define SETTINGS_VERSION 1
+#define SETTINGS_VERSION 2
 
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
@@ -22,10 +22,10 @@ enum options{
     FRAMESKIP,
     RENDER_BOMB,
     RENDER_FOG,
-    BGM_VOL,
-    SFX_VOL,
     TEXTURE_FILTERING,
     MIPMAP_FILTERING,
+    BGM_VOL,
+    SFX_VOL,
     DEBUG,
     SAVE_SETTINGS,
 };
@@ -72,7 +72,7 @@ struct SettingsMenu
         int settingsVersion;
 
         // Someday find a better way to implement this
-        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,100,100,1,1,1,1};
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,1,100,100,1,1};
         u8 config[MENUITEMS];
 
         u8 selected;
