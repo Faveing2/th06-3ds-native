@@ -281,6 +281,8 @@ void SettingsMenu::setDefaults(){
     this->config[SAVE_SETTINGS] = 0;
     this->config[BGM_VOL] = 50;
     this->config[SFX_VOL] = 50;
+    this->config[TEXTURE_FILTERING] = TEXTURE_LINEAR;
+    this->config[MIPMAP_FILTERING] = TEXTURE_LINEAR;
 
     this->renderBomb = true;
     this->renderFog = true;
@@ -310,6 +312,14 @@ float SettingsMenu::getSFXVol(){
     return vol;
 }
 
+TEXTURE_FILTER_OPTIONS SettingsMenu::getTextureFiltering(){
+    return (TEXTURE_FILTER_OPTIONS)this->config[TEXTURE_FILTERING];
+}
+
+TEXTURE_FILTER_OPTIONS SettingsMenu::getMipMapFiltering(){
+    return (TEXTURE_FILTER_OPTIONS)this->config[MIPMAP_FILTERING];
+}
+
 bool SettingsMenu::getActive(){
     return this->isActive;
 }
@@ -325,7 +335,6 @@ void SettingsMenu::draw(){
     }
 
     printf("\x1b[2J\x1b[H");
-    printf("Settings\n\n");
 
     std::string displayModeText = "";
 
@@ -342,6 +351,10 @@ void SettingsMenu::draw(){
         break;
     }
 
+    // Why make a 2d UI when the console is right there :)
+
+    printf("Graphics\n");
+
     printf("%s Display Mode: %s\n",
            selected == DISPLAY_MODE ? ">" : " ",
            displayModeText.c_str());
@@ -349,6 +362,10 @@ void SettingsMenu::draw(){
     printf("%s Aspect Ratio: %s\n",
            selected == ASPECT_RATIO ? ">" : " ",
            this->config[ASPECT_RATIO] ? "4:3" : "5:3");
+
+    printf("%s FPS: %s\n",
+        selected == FRAMESKIP ? ">" : " ",
+        this->config[FRAMESKIP] ? "30fps" : "60fps");
 
     printf("%s Render Bomb Effect: %s\n",
         selected == RENDER_BOMB ? ">" : " ",
@@ -358,13 +375,7 @@ void SettingsMenu::draw(){
         selected == RENDER_FOG ? ">" : " ",
         this->config[RENDER_FOG] ? "ON" : "OFF");
 
-    printf("%s FPS: %s\n",
-        selected == FRAMESKIP ? ">" : " ",
-        this->config[FRAMESKIP] ? "30fps" : "60fps");
-
-    printf("%s Debug: %s\n",
-        selected == DEBUG ? ">" : " ",
-        this->config[DEBUG] ? "ON" : "OFF");
+    printf("Sound\n");
 
     printf("%s BGM Volume: %i%%\n",
         selected == BGM_VOL ? ">" : " ",
@@ -373,6 +384,22 @@ void SettingsMenu::draw(){
     printf("%s SFX Volume: %i%%\n",
         selected == SFX_VOL ? ">" : " ",
         this->config[SFX_VOL]);
+
+    printf("Developer\n");
+
+    printf("%s Texture (Requires restart): %s\n",
+        selected == TEXTURE_FILTERING ? ">" : " ",
+        this->config[TEXTURE_FILTERING] ? "Linear" : "Nearest");
+
+    printf("%s MipMap (Requires restart): %s\n",
+        selected == MIPMAP_FILTERING ? ">" : " ",
+        this->config[MIPMAP_FILTERING] ? "Linear" : "Nearest");
+
+    printf("%s Debug: %s\n",
+        selected == DEBUG ? ">" : " ",
+        this->config[DEBUG] ? "ON" : "OFF");
+
+    printf("\n");
 
     printf("%s %s", selected == SAVE_SETTINGS ? ">" : " ", this->saved == 1 ? "Saved" : "Save Settings");
 

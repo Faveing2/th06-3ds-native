@@ -881,6 +881,9 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
     const void* source = data;
     std::vector<u8> converted;
 
+    GPU_TEXTURE_FILTER_PARAM textureFiltering = (GPU_TEXTURE_FILTER_PARAM)g_SettingsMenu->getTextureFiltering();
+    GPU_TEXTURE_FILTER_PARAM mipMapFiltering = (GPU_TEXTURE_FILTER_PARAM)g_SettingsMenu->getMipMapFiltering();
+
     if(!data){
         return;
     }
@@ -923,8 +926,8 @@ void GfxCitro3d::SetTextureImage(u32 width, u32 height, PixelFormat fmt, PixelDa
         C3D_TexDelete(&this->boundTexture3ds->texObject);
 
         C3D_TexInitMipmap(&this->boundTexture3ds->texObject, paddedwidth, paddedheight, textureFormat);
-        C3D_TexSetFilter(&this->boundTexture3ds->texObject, GPU_LINEAR, GPU_LINEAR);
-        C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,GPU_LINEAR);
+        C3D_TexSetFilter(&this->boundTexture3ds->texObject, textureFiltering, textureFiltering);
+        C3D_TexSetFilterMipmap(&this->boundTexture3ds->texObject,mipMapFiltering);
         C3D_TexSetWrap(&this->boundTexture3ds->texObject, GPU_REPEAT, GPU_REPEAT);
 
         C3D_TexUpload(&this->boundTexture3ds->texObject, swizzled.data());

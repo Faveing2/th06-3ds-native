@@ -4,10 +4,10 @@
 #include <3ds.h>
 #include <stdio.h>
 
-#define MENUITEMS 9
+#define MENUITEMS 11
 
 // If the settings menu is changed in a way where the defaults must be loaded on the users 3ds, then increment this
-#define SETTINGS_VERSION 0
+#define SETTINGS_VERSION 1
 
 constexpr const char* CONFIG_FILE = "/th06/config.bin";
 
@@ -19,13 +19,20 @@ enum state{
 enum options{
     DISPLAY_MODE,
     ASPECT_RATIO,
+    FRAMESKIP,
     RENDER_BOMB,
     RENDER_FOG,
-    FRAMESKIP,
-    DEBUG,
     BGM_VOL,
     SFX_VOL,
+    TEXTURE_FILTERING,
+    MIPMAP_FILTERING,
+    DEBUG,
     SAVE_SETTINGS,
+};
+
+enum TEXTURE_FILTER_OPTIONS{
+    TEXTURE_NEAREST,
+    TEXTURE_LINEAR,
 };
 
 enum DISPLAY_MODE_OPTIONS{
@@ -51,6 +58,8 @@ struct SettingsMenu
     virtual bool getActive();
     virtual bool getRenderBomb();
     virtual bool getRenderFog();
+    virtual TEXTURE_FILTER_OPTIONS getTextureFiltering();
+    virtual TEXTURE_FILTER_OPTIONS getMipMapFiltering();
     virtual float getBGMVol();
     virtual float getSFXVol();
     virtual bool loadConfig();
@@ -62,7 +71,8 @@ struct SettingsMenu
 
         int settingsVersion;
 
-        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,1,100,100,1};
+        // Someday find a better way to implement this
+        u8 maxConfig[MENUITEMS] = {2,1,1,1,1,100,100,1,1,1,1};
         u8 config[MENUITEMS];
 
         u8 selected;
