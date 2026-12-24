@@ -44,7 +44,7 @@ sdmc
 
 Download and install the CIA/3dsx file from the releases section or scan this QR code in FBI:
 
-![FBI install QR code](assets/v1.3.0.png)
+![FBI install QR code](assets/v1.4.0.png)
 
 # Updating
 
